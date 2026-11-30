@@ -461,7 +461,7 @@
                 <option value="sam_averia">Avería SAM</option>
             </select>
             <input type="text" id="searchCliente" placeholder="Cliente, teléfono, NIF..." oninput="filtrarOrdenes()">
-            <input type="text" id="searchOrden" placeholder="Orden, avería, WO, central..." oninput="filtrarOrdenes()">
+            <input type="text" id="searchOrden" placeholder="Orden, avería, WO, N° Admtvo, central..." oninput="filtrarOrdenes()">
             <input type="text" id="searchDato" placeholder="Equipo, clave, CTO, nota..." oninput="filtrarOrdenes()">
             <input type="date" id="searchFecha" onchange="filtrarOrdenes()">
         </div>
@@ -1517,22 +1517,35 @@
             };
         }
 
+        function extraerNumeroAdministrativoVisor(lineas, claves, rawTexto) {
+            const claveNu = (claves || []).find(c =>
+                /^NU(?:\s*-|\s*:|\b)/i.test(String(c.clave || '').trim())
+            );
+            if (claveNu) {
+                const valorLimpio = String(claveNu.valor || '').trim();
+                const mVal = valorLimpio.match(/([A-Z0-9_-]{3,})/i);
+                return mVal ? mVal[1] : valorLimpio;
+            }
+
+            const etiquetasAdm = [
+                'NU', 'N° Admtvo', 'N. Admtvo', 'Nº Admtvo', 'Num. Admtvo', 'Nro. Admtvo',
+                'N° Administrativo', 'N. Administrativo', 'Nº Administrativo', 'Num. Administrativo', 'Nro. Administrativo'
+            ];
+            for (const etq of etiquetasAdm) {
+                const val = extraerCampoEtiqueta(lineas, etq);
+                if (val) return val;
+            }
+
+            const mNuRaw = String(rawTexto || '').match(/\bNU\s*-?\s*:?\s*([A-Z0-9_-]{3,})/i);
+            if (mNuRaw) return mNuRaw[1].trim();
+
+            const mRaw = String(rawTexto || '').match(/\bN[°º.]?\s*Admtvo\.?\s*:?\s*([A-Z0-9_-]{4,})/i)
+                || String(rawTexto || '').match(/\bN[°º.]?\s*Administrativo\s*:?\s*([A-Z0-9_-]{4,})/i);
+            return mRaw ? mRaw[1].trim() : '';
+        }
+
         function parsearBoletinVisor(rawTexto) {
             const lineas = normalizarEntrada(rawTexto);
-
-            const cliente = {
-                telefono: extraerCampoEtiqueta(lineas, 'Teléfono'),
-                anio: extraerCampoEtiqueta(lineas, 'Año'),
-                central: extraerCampoEtiqueta(lineas, 'Central').replace(/-\s*$/, '').trim(),
-                orden: extraerCampoEtiqueta(lineas, 'Orden'),
-                nombre: extraerCampoEtiqueta(lineas, 'Titular'),
-                direccion: extraerCampoEtiqueta(lineas, 'Domicilio'),
-                telefonoContacto: extraerCampoEtiqueta(lineas, 'Tel.Contacto'),
-                observaciones: extraerCampoEtiqueta(lineas, 'Observa'),
-                nif: extraerCampoEtiqueta(lineas, 'N.I.F.'),
-                fechaFormulacion: extraerCampoEtiqueta(lineas, 'F. Formulación'),
-                fechaEntrada: extraerCampoEtiqueta(lineas, 'F. Entrada')
-            };
 
             const equipos = [];
             let enSeccionEquipos = false;
@@ -1625,6 +1638,23 @@
                     subBloqueClave = linea.trim();
                 }
             }
+
+            const numeroAdministrativo = extraerNumeroAdministrativoVisor(lineas, claves, rawTexto);
+
+            const cliente = {
+                telefono: extraerCampoEtiqueta(lineas, 'Teléfono'),
+                anio: extraerCampoEtiqueta(lineas, 'Año'),
+                central: extraerCampoEtiqueta(lineas, 'Central').replace(/-\s*$/, '').trim(),
+                orden: extraerCampoEtiqueta(lineas, 'Orden'),
+                numeroAdministrativo,
+                nombre: extraerCampoEtiqueta(lineas, 'Titular'),
+                direccion: extraerCampoEtiqueta(lineas, 'Domicilio'),
+                telefonoContacto: extraerCampoEtiqueta(lineas, 'Tel.Contacto'),
+                observaciones: extraerCampoEtiqueta(lineas, 'Observa'),
+                nif: extraerCampoEtiqueta(lineas, 'N.I.F.'),
+                fechaFormulacion: extraerCampoEtiqueta(lineas, 'F. Formulación'),
+                fechaEntrada: extraerCampoEtiqueta(lineas, 'F. Entrada')
+            };
 
             const datosInteres = [];
             let enDatosInteres = false;
@@ -1984,6 +2014,10 @@
                         ? orden.datosInteres.slice(0, 6).map(d => `<div class="text-small"><strong>${escapeHtml(d.campo)}:</strong> ${escapeHtml(d.valor || '-')}</div>`).join('')
                         : `<span class="text-small">Sin datos de interés</span>`;
 
+                    const admVisorHtml = orden.cliente.numeroAdministrativo
+                        ? `<span class="text-small"><strong>N° Admtvo (NU):</strong> ${escapeHtml(orden.cliente.numeroAdministrativo)}</span><br>`
+                        : '';
+
                     celdasHtml = `
                         <td><div class="celda-compacta">
                             <span class="badge badge-visor">VISOR</span><br>
@@ -1993,6 +2027,7 @@
                         <td><div class="celda-compacta">
                             <strong>${escapeHtml(orden.cliente.nombre || 'Sin titular')}</strong><br>
                             <span class="text-small"><strong>Orden:</strong> ${escapeHtml(orden.cliente.orden || '-')} | <strong>Central:</strong> ${escapeHtml(orden.cliente.central || '-')}</span><br>
+                            ${admVisorHtml}
                             <span class="text-small"><strong>Tel:</strong> ${escapeHtml(orden.cliente.telefono || '-')} | <strong>Contacto:</strong> ${escapeHtml(orden.cliente.telefonoContacto || '-')}</span><br>
                             <span class="text-small"><strong>Dir:</strong> ${escapeHtml(orden.cliente.direccion || '-')}</span><br>
                             <span class="text-small" style="color:#89b4fa;"><strong>Obs:</strong> ${escapeHtml(orden.cliente.observaciones || '-')}</span>
@@ -2350,6 +2385,7 @@
                             <p><strong>Nombre / Titular:</strong> ${escapeHtml(orden.cliente.nombre || '-')}</p>
                             <p><strong>Teléfono:</strong> ${escapeHtml(orden.cliente.telefono || '-')} &nbsp;|&nbsp; <strong>Tel. Contacto:</strong> ${escapeHtml(orden.cliente.telefonoContacto || '-')}</p>
                             <p><strong>Año:</strong> ${escapeHtml(orden.cliente.anio || '-')} &nbsp;|&nbsp; <strong>Central:</strong> ${escapeHtml(orden.cliente.central || '-')} &nbsp;|&nbsp; <strong>Orden:</strong> ${escapeHtml(orden.cliente.orden || '-')}</p>
+                            ${orden.cliente.numeroAdministrativo ? `<p><strong>N° Admtvo (NU):</strong> <span class="mono-dato"><strong>${escapeHtml(orden.cliente.numeroAdministrativo)}</strong></span></p>` : ''}
                             <p><strong>F. Formulación / F. Entrada:</strong> ${escapeHtml(orden.cliente.fechaFormulacion || '-')} / ${escapeHtml(orden.cliente.fechaEntrada || '-')}</p>
                             <p><strong>Dirección:</strong> ${escapeHtml(orden.cliente.direccion || '-')}</p>
                             <p><strong>Observaciones:</strong> <span class="mono-dato">${escapeHtml(orden.cliente.observaciones || '-')}</span></p>
@@ -2433,8 +2469,11 @@
                     (s.coordinador || '').toLowerCase().includes(fCli) ||
                     (s.obsCliente || '').toLowerCase().includes(fCli);
 
+                const numAdmtvoAtlasGen = (a.camposGenerales && a.camposGenerales['N° Admtvo']) || '';
+
                 const matchOrd = !fOrd ||
                     (c.orden || '').toLowerCase().includes(fOrd) ||
+                    (c.numeroAdministrativo || '').toLowerCase().includes(fOrd) ||
                     (c.central || '').toLowerCase().includes(fOrd) ||
                     (c.anio || '').toLowerCase().includes(fOrd) ||
                     (t.ordenTrabajo || '').toLowerCase().includes(fOrd) ||
@@ -2443,12 +2482,15 @@
                     (t.centralNombre || '').toLowerCase().includes(fOrd) ||
                     (a.numeroOrden || '').toLowerCase().includes(fOrd) ||
                     (a.numeroAdmtvo || '').toLowerCase().includes(fOrd) ||
+                    numAdmtvoAtlasGen.toLowerCase().includes(fOrd) ||
+                    (cto.numAdminTercero || '').toLowerCase().includes(fOrd) ||
                     (s.idAveria || '').toLowerCase().includes(fOrd) ||
                     (s.central || '').toLowerCase().includes(fOrd);
 
                 const textoDatos = [
                     o.notaActuacion,
                     c.observaciones,
+                    c.numeroAdministrativo,
                     t.descripcionCO,
                     t.tipoTrabajo,
                     t.rfsOrigen,
@@ -2460,7 +2502,10 @@
                     bas.asignacion,
                     cto.numero,
                     cto.puerto,
+                    cto.numAdminTercero,
                     cto.operadorPropietario,
+                    a.numeroAdmtvo,
+                    numAdmtvoAtlasGen,
                     a.tipoOrden,
                     a.estadoOrden,
                     a.obsOrden,
