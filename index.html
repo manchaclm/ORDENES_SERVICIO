@@ -74,6 +74,22 @@
             align-items: center;
         }
 
+        .aviso-duplicado {
+            display: none;
+            margin-top: 10px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            background-color: rgba(243, 139, 168, 0.16);
+            border: 1px solid #f38ba8;
+            color: #f38ba8;
+            font-weight: 700;
+            font-size: 0.9rem;
+        }
+
+        .aviso-duplicado.visible {
+            display: block;
+        }
+
         button {
             background-color: #89b4fa;
             color: #11111b;
@@ -422,15 +438,16 @@
 
     <section class="panel">
         <h2>Capturar Orden o Avería</h2>
-        <textarea id="txtBruto" placeholder="Pega aquí el boletín o texto de Visor, Telco, Atlas o SAM..."></textarea>
+        <textarea id="txtBruto" placeholder="Pega aquí el boletín o texto de Visor, Telco, Atlas o SAM..." oninput="ocultarAvisoDuplicado()"></textarea>
         <div class="acciones-barra">
             <button type="button" onclick="procesarOrden()">Procesar y Guardar</button>
-            <button type="button" class="btn-secondary" onclick="document.getElementById('txtBruto').value = ''">Limpiar Texto</button>
+            <button type="button" class="btn-secondary" onclick="document.getElementById('txtBruto').value = ''; ocultarAvisoDuplicado();">Limpiar Texto</button>
             <button type="button" class="btn-success" onclick="exportarBD()">Exportar BD</button>
             <button type="button" class="btn-secondary" onclick="document.getElementById('inputImportarBD').click()">Importar BD</button>
             <input type="file" id="inputImportarBD" accept=".json,application/json" style="display:none" onchange="importarBD(event)">
             <button type="button" class="btn-danger" onclick="borrarTodaLaBD()">Borrar Toda la BD</button>
         </div>
+        <div id="avisoDuplicado" class="aviso-duplicado" role="alert">numero de orde repetida</div>
     </section>
 
     <section class="panel">
@@ -493,12 +510,53 @@
             listarOrdenes();
         };
 
+        function mostrarAvisoDuplicado(detalleNum = '') {
+            const box = document.getElementById('avisoDuplicado');
+            if (!box) return;
+            box.textContent = detalleNum
+                ? `numero de orde repetida (${detalleNum})`
+                : 'numero de orde repetida';
+            box.classList.add('visible');
+        }
+
+        function ocultarAvisoDuplicado() {
+            const box = document.getElementById('avisoDuplicado');
+            if (!box) return;
+            box.classList.remove('visible');
+        }
+
         function obtenerFechaCapturaIso() {
             const ahora = new Date();
             const yyyy = ahora.getFullYear();
             const mm = String(ahora.getMonth() + 1).padStart(2, '0');
             const dd = String(ahora.getDate()).padStart(2, '0');
             return `${yyyy}-${mm}-${dd}`;
+        }
+
+        function limpiarCodigoOrden(valor) {
+            const limpio = String(valor || '').trim().toUpperCase();
+            if (!limpio) return '';
+            const m = limpio.match(/^[A-Z0-9_-]{3,}/);
+            return m ? m[0] : limpio;
+        }
+
+        function obtenerNumeroOrdenNormalizado(orden) {
+            if (!orden || typeof orden !== 'object') return '';
+            const rawNum =
+                orden.cliente?.orden ||
+                orden.telco?.woCorto ||
+                orden.telco?.coCorto ||
+                orden.telco?.ordenTrabajo ||
+                orden.atlas?.numeroOrden ||
+                orden.sam?.idAveria ||
+                '';
+            return limpiarCodigoOrden(rawNum);
+        }
+
+        function existeNumeroOrdenEnBD(numeroOrden, db) {
+            const objetivo = limpiarCodigoOrden(numeroOrden);
+            if (!objetivo) return false;
+            return (db || []).some(reg => obtenerNumeroOrdenNormalizado(reg) === objetivo);
         }
 
         function eliminarOrden(id, event = null, desdeModal = false) {
@@ -547,12 +605,10 @@
             const tituloAnterior = document.title;
             document.title = tituloDoc;
 
-            // Abrimos el modal si no estaba abierto para que su contenido esté listo
             if (!document.getElementById('modalDetalle').classList.contains('activo') || ordenActualModalId !== orden.id) {
                 abrirModalOrden(orden.id);
             }
 
-            // Sincronizamos el valor actual del textarea de notas antes de imprimir
             const notaModal = document.getElementById('modal-nota-textarea');
             const notaTabla = document.getElementById(`nota-input-${orden.id}`);
             const textoNota = notaModal ? notaModal.value : (notaTabla ? notaTabla.value : (orden.notaActuacion || ''));
@@ -564,7 +620,6 @@
             const contenidoClonado = document.getElementById('modalContenido').cloneNode(true);
             contenidoClonado.querySelectorAll('.seccion-texto-original, .no-imprimir').forEach(el => el.remove());
 
-            // Sustituimos el textarea por texto plano para que salga completo al imprimir o exportar a PDF
             const taClon = contenidoClonado.querySelector('#modal-nota-textarea');
             if (taClon) {
                 const divNota = document.createElement('div');
@@ -649,6 +704,9 @@
 
                     const actual = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
                     const idsExistentes = new Set(actual.map(item => item && item.id).filter(Boolean));
+                    const ordenesExistentes = new Set(
+                        actual.map(item => obtenerNumeroOrdenNormalizado(item)).filter(Boolean)
+                    );
 
                     let agregados = 0;
                     let omitidos = 0;
@@ -659,7 +717,8 @@
                             omitidos++;
                             return;
                         }
-                        if (reg.id && idsExistentes.has(reg.id)) {
+                        const numOrd = obtenerNumeroOrdenNormalizado(reg);
+                        if ((reg.id && idsExistentes.has(reg.id)) || (numOrd && ordenesExistentes.has(numOrd))) {
                             omitidos++;
                             return;
                         }
@@ -667,6 +726,7 @@
                             reg.id = 'IMP-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
                         }
                         idsExistentes.add(reg.id);
+                        if (numOrd) ordenesExistentes.add(numOrd);
                         combinados.push(reg);
                         agregados++;
                     });
@@ -1630,6 +1690,7 @@
         }
 
         function procesarOrden() {
+            ocultarAvisoDuplicado();
             const raw = document.getElementById('txtBruto').value.trim();
             if (!raw) {
                 alert('Pega primero el contenido de una orden o avería.');
@@ -1648,6 +1709,14 @@
                 orden = parsearBoletinVisor(raw);
             }
 
+            const db = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+            const numeroOrden = obtenerNumeroOrdenNormalizado(orden);
+            if (numeroOrden && existeNumeroOrdenEnBD(numeroOrden, db)) {
+                mostrarAvisoDuplicado(numeroOrden);
+                alert('numero de orde repetida');
+                return;
+            }
+
             const fechaCaptura = obtenerFechaCapturaIso();
             orden.fecha = fechaCaptura;
             orden.fechaCaptura = fechaCaptura;
@@ -1656,7 +1725,6 @@
                 minute: '2-digit'
             });
 
-            const db = JSON.parse(localStorage.getItem(STORAGE_KEY));
             db.unshift(orden);
             localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
 
@@ -2460,9 +2528,15 @@
 
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('./sw.js').catch((err) => {
-                    console.error('Error registrando Service Worker:', err);
-                });
+                navigator.serviceWorker.register('./sw.js')
+                    .then((reg) => {
+                        if (reg && typeof reg.update === 'function') {
+                            reg.update().catch(() => {});
+                        }
+                    })
+                    .catch((err) => {
+                        console.error('Error registrando Service Worker:', err);
+                    });
             });
         }
     </script>
