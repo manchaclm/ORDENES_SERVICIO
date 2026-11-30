@@ -507,8 +507,36 @@
         }
 
         window.onload = function () {
+            normalizarRegistrosExistentes();
             listarOrdenes();
         };
+
+        function normalizarRegistrosExistentes() {
+            try {
+                const db = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+                let modificado = false;
+                db.forEach(reg => {
+                    if (!reg || reg.tipo !== 'visor') return;
+                    reg.cliente = reg.cliente || {};
+                    if (!reg.cliente.numeroAdministrativo) {
+                        const extraido = extraerNumeroAdministrativoVisor(
+                            normalizarEntrada(reg.rawTexto || ''),
+                            reg.claves || [],
+                            reg.rawTexto || ''
+                        );
+                        if (extraido) {
+                            reg.cliente.numeroAdministrativo = extraido;
+                            modificado = true;
+                        }
+                    }
+                });
+                if (modificado) {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+                }
+            } catch (e) {
+                console.error('Error normalizando registros existentes:', e);
+            }
+        }
 
         function mostrarAvisoDuplicado(detalleNum = '') {
             const box = document.getElementById('avisoDuplicado');
@@ -732,6 +760,7 @@
                     });
 
                     localStorage.setItem(STORAGE_KEY, JSON.stringify(combinados));
+                    normalizarRegistrosExistentes();
                     listarOrdenes();
                     alert(`Importación completada: ${agregados} registro(s) nuevo(s) añadido(s), ${omitidos} duplicado(s) o no válido(s) omitido(s).`);
                 } catch (err) {
@@ -1519,10 +1548,10 @@
 
         function extraerNumeroAdministrativoVisor(lineas, claves, rawTexto) {
             const claveNu = (claves || []).find(c =>
-                /^NU(?:\s*-|\s*:|\s+|\b)/i.test(String(c.clave || '').trim())
+                /^NU(?:\s*-|\s*:|\s+|\b)/i.test(String(c.clave || '').replace(/\s+/g, ' ').trim())
             );
             if (claveNu) {
-                const valorLimpio = String(claveNu.valor || '').replace(/^\s*[-:]\s*/, '').trim();
+                const valorLimpio = String(claveNu.valor || '').replace(/^\s*[-:|]\s*/, '').trim();
                 const mVal = valorLimpio.match(/([A-Z0-9._/-]{2,})/i);
                 if (mVal) return mVal[1];
                 if (valorLimpio) return valorLimpio;
@@ -1537,7 +1566,7 @@
                 if (val) return val;
             }
 
-            const mNuRaw = String(rawTexto || '').match(/(?:^|\n|\t|\s)(?:[AY]\s+)?NU\s*[-:]?\s*(?:\t|\s)+([A-Z0-9._/-]{2,})/i);
+            const mNuRaw = String(rawTexto || '').match(/(?:^|\n|\t|\s|\|)(?:[AY]\s*(?:\t|\s|\|)+)?NU\s*[-:]?\s*(?:\t|\s|\|)+([A-Z0-9._/-]{2,})/i);
             if (mNuRaw) return mNuRaw[1].trim();
 
             const mRaw = String(rawTexto || '').match(/\bN[°º.]?\s*Admtvo\.?\s*:?\s*([A-Z0-9_-]{4,})/i)
@@ -2436,9 +2465,9 @@
         function filtrarOrdenes() {
             const db = JSON.parse(localStorage.getItem(STORAGE_KEY));
             const fTipo = document.getElementById('searchTipo').value;
-            const fCli = document.getElementById('searchCliente').value.toLowerCase().trim();
-            const fOrd = document.getElementById('searchOrden').value.toLowerCase().trim();
-            const fDat = document.getElementById('searchDato').value.toLowerCase().trim();
+            const fCli = document.getElementById('searchCliente').value.toLowerCase().trim().replace(/\s+/g, ' ');
+            const fOrd = document.getElementById('searchOrden').value.toLowerCase().trim().replace(/\s+/g, ' ');
+            const fDat = document.getElementById('searchDato').value.toLowerCase().trim().replace(/\s+/g, ' ');
             const fFec = document.getElementById('searchFecha').value;
 
             const filtrados = db.filter(o => {
@@ -2471,8 +2500,8 @@
                     (s.obsCliente || '').toLowerCase().includes(fCli);
 
                 const numAdmtvoAtlasGen = (a.camposGenerales && a.camposGenerales['N° Admtvo']) || '';
-                const clavesVisorTexto = (o.claves || []).map(k => `${k.clave} ${k.valor}`).join(' ').toLowerCase();
-                const rawVisorTexto = o.tipo === 'visor' ? String(o.rawTexto || '').toLowerCase() : '';
+                const clavesVisorTexto = (o.claves || []).map(k => `${k.clave} ${k.valor}`).join(' ').toLowerCase().replace(/\s+/g, ' ');
+                const rawVisorTexto = o.tipo === 'visor' ? String(o.rawTexto || '').toLowerCase().replace(/\s+/g, ' ') : '';
 
                 const matchOrd = !fOrd ||
                     (c.orden || '').toLowerCase().includes(fOrd) ||
@@ -2542,7 +2571,7 @@
                     ...(o.datosInteres || []).map(d => `${d.campo} ${d.valor}`),
                     ...(t.items || []).map(it => `${it.nombreActivo} ${it.tipoAccion} ${it.categoria}`),
                     ...(t.trazado || []).map(tr => `${tr.recurso} ${tr.especificador} ${tr.categoria} ${tr.valor}`)
-                ].join(' ').toLowerCase();
+                ].join(' ').toLowerCase().replace(/\s+/g, ' ');
 
                 const matchDat = !fDat || textoDatos.includes(fDat);
                 const matchFec = !fFec ||
