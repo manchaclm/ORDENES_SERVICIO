@@ -155,10 +155,18 @@
         }
 
         .puntos-input {
-            width: 82px;
+            width: 92px;
             padding: 4px 7px;
             font-size: 0.82rem;
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+
+        .resultado-puntos-oculto {
+            display: none;
+        }
+
+        .resultado-puntos-visible {
+            display: block;
         }
 
         .resumen-puntos-grid {
@@ -541,49 +549,49 @@
         <div class="filtros-grid">
             <div>
                 <label class="text-small" for="puntosFechaDesde">Desde fecha</label><br>
-                <input type="date" id="puntosFechaDesde" style="width:100%; margin-top:4px;" onchange="generarInformePuntos()">
+                <input type="date" id="puntosFechaDesde" style="width:100%; margin-top:4px;" onchange="generarInformePuntos(true)">
             </div>
             <div>
                 <label class="text-small" for="puntosFechaHasta">Hasta fecha</label><br>
-                <input type="date" id="puntosFechaHasta" style="width:100%; margin-top:4px;" onchange="generarInformePuntos()">
+                <input type="date" id="puntosFechaHasta" style="width:100%; margin-top:4px;" onchange="generarInformePuntos(true)">
             </div>
         </div>
         <div class="acciones-barra">
-            <button type="button" class="btn-success btn-sm" onclick="generarInformePuntos()">Consultar Puntos</button>
+            <button type="button" class="btn-success btn-sm" onclick="generarInformePuntos(true)">Consultar Puntos</button>
             <button type="button" class="btn-secondary btn-sm" onclick="limpiarRangoPuntos()">Limpiar Fechas</button>
             <button type="button" class="btn-secondary btn-sm" onclick="imprimirInformePuntos()">Imprimir Informe</button>
         </div>
 
-        <div class="resumen-puntos-grid">
-            <div class="resumen-card">
-                <div class="titulo">Total Puntos Averías (SAM)</div>
-                <div class="valor" id="totalPuntosAverias">0</div>
+        <div id="contenedorResultadoPuntos" class="resultado-puntos-oculto">
+            <div class="resumen-puntos-grid">
+                <div class="resumen-card">
+                    <div class="titulo">Total Puntos Averías (SAM)</div>
+                    <div class="valor" id="totalPuntosAverias">0.000</div>
+                </div>
+                <div class="resumen-card">
+                    <div class="titulo">Total Puntos Altas (Visor / Telco / Atlas)</div>
+                    <div class="valor" id="totalPuntosAltas">0.000</div>
+                </div>
+                <div class="resumen-card">
+                    <div class="titulo">Total Puntos General</div>
+                    <div class="valor" id="totalPuntosGeneral">0.000</div>
+                </div>
             </div>
-            <div class="resumen-card">
-                <div class="titulo">Total Puntos Altas (Visor / Telco / Atlas)</div>
-                <div class="valor" id="totalPuntosAltas">0</div>
-            </div>
-            <div class="resumen-card">
-                <div class="titulo">Total Puntos General</div>
-                <div class="valor" id="totalPuntosGeneral">0</div>
-            </div>
-        </div>
 
-        <div class="informe-puntos-wrapper">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Fecha</th>
-                        <th>Categoría / Tipo</th>
-                        <th>Número de Orden / Avería</th>
-                        <th>Cliente / Titular</th>
-                        <th>Puntos Realizados</th>
-                    </tr>
-                </thead>
-                <tbody id="tbodyInformePuntos">
-                    <tr><td colspan="5" style="text-align:center; color:#888; padding:16px;">Selecciona un rango de fechas o pulsa Consultar Puntos.</td></tr>
-                </tbody>
-            </table>
+            <div class="informe-puntos-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Categoría / Tipo</th>
+                            <th>Número de Orden / Avería</th>
+                            <th>Cliente / Titular</th>
+                            <th>Puntos Realizados</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbodyInformePuntos"></tbody>
+                </table>
+            </div>
         </div>
     </section>
 
@@ -618,6 +626,7 @@
     <script>
         const STORAGE_KEY = 'db_ordenes_visor_v1';
         let ordenActualModalId = null;
+        let informePuntosActivo = false;
 
         if (!localStorage.getItem(STORAGE_KEY)) {
             localStorage.setItem(STORAGE_KEY, JSON.stringify([]));
@@ -626,7 +635,6 @@
         window.onload = function () {
             normalizarRegistrosExistentes();
             listarOrdenes();
-            generarInformePuntos();
         };
 
         function normalizarRegistrosExistentes() {
@@ -665,7 +673,11 @@
         function formatearPuntos(valor) {
             const num = parseFloat(String(valor ?? '0').replace(',', '.'));
             if (Number.isNaN(num)) return 0;
-            return Math.round(num * 100) / 100;
+            return Math.round(num * 1000) / 1000;
+        }
+
+        function mostrarPuntos3Dec(valor) {
+            return formatearPuntos(valor).toFixed(3);
         }
 
         function guardarPuntosOrden(id, valorInput, event = null) {
@@ -681,14 +693,16 @@
             localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
 
             const inputEl = document.getElementById(`puntos-input-${id}`);
-            if (inputEl) inputEl.value = puntosLimpios;
+            if (inputEl) inputEl.value = puntosLimpios.toFixed(3);
 
             const estadoEl = document.getElementById(`puntos-estado-${id}`);
             if (estadoEl) {
-                estadoEl.textContent = `${puntosLimpios} ptos`;
+                estadoEl.textContent = `${puntosLimpios.toFixed(3)} ptos`;
             }
 
-            generarInformePuntos();
+            if (informePuntosActivo) {
+                generarInformePuntos(true);
+            }
         }
 
         function obtenerFechaRegistroParaRango(orden) {
@@ -714,10 +728,23 @@
         function limpiarRangoPuntos() {
             document.getElementById('puntosFechaDesde').value = '';
             document.getElementById('puntosFechaHasta').value = '';
-            generarInformePuntos();
+            informePuntosActivo = false;
+            const cont = document.getElementById('contenedorResultadoPuntos');
+            if (cont) {
+                cont.className = 'resultado-puntos-oculto';
+            }
+            document.getElementById('tbodyInformePuntos').innerHTML = '';
         }
 
-        function generarInformePuntos() {
+        function generarInformePuntos(mostrarResultado = true) {
+            if (!mostrarResultado) return;
+            informePuntosActivo = true;
+
+            const cont = document.getElementById('contenedorResultadoPuntos');
+            if (cont) {
+                cont.className = 'resultado-puntos-visible';
+            }
+
             const db = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
             const desde = document.getElementById('puntosFechaDesde')?.value || '';
             const hasta = document.getElementById('puntosFechaHasta')?.value || '';
@@ -744,13 +771,13 @@
                 }
             });
 
-            totalAverias = Math.round(totalAverias * 100) / 100;
-            totalAltas = Math.round(totalAltas * 100) / 100;
-            const totalGeneral = Math.round((totalAverias + totalAltas) * 100) / 100;
+            totalAverias = Math.round(totalAverias * 1000) / 1000;
+            totalAltas = Math.round(totalAltas * 1000) / 1000;
+            const totalGeneral = Math.round((totalAverias + totalAltas) * 1000) / 1000;
 
-            document.getElementById('totalPuntosAverias').textContent = totalAverias;
-            document.getElementById('totalPuntosAltas').textContent = totalAltas;
-            document.getElementById('totalPuntosGeneral').textContent = totalGeneral;
+            document.getElementById('totalPuntosAverias').textContent = totalAverias.toFixed(3);
+            document.getElementById('totalPuntosAltas').textContent = totalAltas.toFixed(3);
+            document.getElementById('totalPuntosGeneral').textContent = totalGeneral.toFixed(3);
 
             if (filtrados.length === 0) {
                 tbodyInf.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#888; padding:16px;">No hay registros en el rango seleccionado.</td></tr>`;
@@ -763,7 +790,7 @@
                 const fechaRef = obtenerFechaRegistroParaRango(o) || '-';
                 const numOrden = obtenerNumeroOrdenVisible(o);
                 const clienteNom = obtenerClienteVisible(o);
-                const pts = formatearPuntos(o.puntos);
+                const ptsStr = mostrarPuntos3Dec(o.puntos);
 
                 return `
                     <tr>
@@ -771,32 +798,35 @@
                         <td>${escapeHtml(categoriaTexto)}</td>
                         <td class="mono-dato"><strong>${escapeHtml(numOrden)}</strong></td>
                         <td>${escapeHtml(clienteNom)}</td>
-                        <td class="mono-dato"><strong>${escapeHtml(pts)}</strong></td>
+                        <td class="mono-dato"><strong>${escapeHtml(ptsStr)}</strong></td>
                     </tr>
                 `;
             }).join('') + `
                 <tr style="background:#11111b;">
                     <td colspan="4" style="text-align:right;"><strong>TOTAL AVERÍAS:</strong></td>
-                    <td class="mono-dato"><strong>${totalAverias}</strong></td>
+                    <td class="mono-dato"><strong>${totalAverias.toFixed(3)}</strong></td>
                 </tr>
                 <tr style="background:#11111b;">
                     <td colspan="4" style="text-align:right;"><strong>TOTAL ALTAS:</strong></td>
-                    <td class="mono-dato"><strong>${totalAltas}</strong></td>
+                    <td class="mono-dato"><strong>${totalAltas.toFixed(3)}</strong></td>
                 </tr>
                 <tr style="background:#14141f;">
                     <td colspan="4" style="text-align:right;"><strong>TOTAL GENERAL:</strong></td>
-                    <td class="mono-dato"><strong>${totalGeneral}</strong></td>
+                    <td class="mono-dato"><strong>${totalGeneral.toFixed(3)}</strong></td>
                 </tr>
             `;
         }
 
         function imprimirInformePuntos() {
+            if (!informePuntosActivo) {
+                generarInformePuntos(true);
+            }
             const desde = document.getElementById('puntosFechaDesde')?.value || 'inicio';
             const hasta = document.getElementById('puntosFechaHasta')?.value || 'fin';
             const tablaHtml = document.querySelector('.informe-puntos-wrapper')?.innerHTML || '';
-            const totAv = document.getElementById('totalPuntosAverias')?.textContent || '0';
-            const totAl = document.getElementById('totalPuntosAltas')?.textContent || '0';
-            const totGe = document.getElementById('totalPuntosGeneral')?.textContent || '0';
+            const totAv = document.getElementById('totalPuntosAverias')?.textContent || '0.000';
+            const totAl = document.getElementById('totalPuntosAltas')?.textContent || '0.000';
+            const totGe = document.getElementById('totalPuntosGeneral')?.textContent || '0.000';
 
             const caja = document.createElement('div');
             caja.style.cssText = 'position:fixed;inset:0;background:#fff;color:#111;padding:20px;z-index:99999;overflow:auto;font-family:system-ui,-apple-system,sans-serif;';
@@ -887,7 +917,9 @@
                 cerrarModal();
             }
             filtrarOrdenes();
-            generarInformePuntos();
+            if (informePuntosActivo) {
+                generarInformePuntos(true);
+            }
         }
 
         function limpiarNombreArchivoPdf(texto) {
@@ -1046,7 +1078,9 @@
                     localStorage.setItem(STORAGE_KEY, JSON.stringify(combinados));
                     normalizarRegistrosExistentes();
                     listarOrdenes();
-                    generarInformePuntos();
+                    if (informePuntosActivo) {
+                        generarInformePuntos(true);
+                    }
                     alert(`Importación completada: ${agregados} registro(s) nuevo(s) añadido(s), ${omitidos} duplicado(s) o no válido(s) omitido(s).`);
                 } catch (err) {
                     alert('No se pudo leer el archivo JSON: ' + err.message);
@@ -2080,7 +2114,9 @@
 
             document.getElementById('txtBruto').value = '';
             listarOrdenes();
-            generarInformePuntos();
+            if (informePuntosActivo) {
+                generarInformePuntos(true);
+            }
         }
 
         function escapeHtml(str) {
@@ -2093,6 +2129,7 @@
 
         function renderBloquePuntosCelda(orden) {
             const pts = formatearPuntos(orden.puntos);
+            const ptsStr = pts.toFixed(3);
             const idEsc = escapeHtml(orden.id);
             return `
                 <div class="puntos-box" onclick="event.stopPropagation()">
@@ -2100,14 +2137,14 @@
                     <div class="puntos-fila-controles">
                         <input
                             type="number"
-                            step="any"
+                            step="0.001"
                             id="puntos-input-${idEsc}"
                             class="puntos-input"
-                            value="${escapeHtml(pts)}"
+                            value="${escapeHtml(ptsStr)}"
                             onchange="guardarPuntosOrden('${idEsc}', this.value, event)"
                         >
                         <button type="button" class="btn-success btn-sm" onclick="guardarPuntosOrden('${idEsc}', document.getElementById('puntos-input-${idEsc}').value, event)">Guardar</button>
-                        <span class="estado-guardado" id="puntos-estado-${idEsc}">${escapeHtml(pts)} ptos</span>
+                        <span class="estado-guardado" id="puntos-estado-${idEsc}">${escapeHtml(ptsStr)} ptos</span>
                     </div>
                 </div>
             `;
@@ -2921,7 +2958,9 @@
             if (confirm('¿Borrar todos los registros guardados en este navegador?')) {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify([]));
                 listarOrdenes();
-                generarInformePuntos();
+                if (informePuntosActivo) {
+                    generarInformePuntos(true);
+                }
             }
         }
 
