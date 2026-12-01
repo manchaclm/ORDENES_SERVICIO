@@ -9,6 +9,18 @@
     <style>
         :root {
             --alto-celda-compacta: 165px;
+            --bg-app: #11111b;
+            --bg-panel: #1b1b2b;
+            --bg-elevado: #232336;
+            --bg-input: #12121d;
+            --borde: #313244;
+            --borde-fuerte: #45475a;
+            --texto: #e6e6f2;
+            --texto-suave: #a6adc8;
+            --acento: #89b4fa;
+            --exito: #a6e3a1;
+            --peligro: #f38ba8;
+            --aviso: #f9e2af;
         }
 
         * {
@@ -17,61 +29,105 @@
 
         body {
             font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            background-color: #14141f;
-            color: #e4e4f0;
+            background: radial-gradient(circle at top, #181829 0%, var(--bg-app) 65%);
+            color: var(--texto);
             margin: 0;
-            padding: 16px;
+            padding: 18px;
             line-height: 1.45;
+            min-height: 100vh;
+        }
+
+        .app-cabecera {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
         }
 
         h1 {
-            margin: 0 0 16px 0;
+            margin: 0;
             font-size: 1.45rem;
+            letter-spacing: -0.01em;
             color: #cdd6f4;
         }
 
+        .subtitulo-app {
+            font-size: 0.82rem;
+            color: var(--texto-suave);
+        }
+
         .panel {
-            background-color: #1e1e2e;
-            border: 1px solid #313244;
-            border-radius: 10px;
-            padding: 16px;
+            background-color: var(--bg-panel);
+            border: 1px solid var(--borde);
+            border-radius: 12px;
+            padding: 16px 18px;
             margin-bottom: 16px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
         }
 
         .panel h2 {
-            margin: 0 0 10px 0;
-            font-size: 1.05rem;
+            margin: 0 0 12px 0;
+            font-size: 1.02rem;
+            font-weight: 700;
             color: #b4befe;
+            display: flex;
+            align-items: center;
+            gap: 8px;
         }
 
         textarea {
             width: 100%;
-            min-height: 110px;
-            background-color: #11111b;
+            min-height: 112px;
+            background-color: var(--bg-input);
             color: #cdd6f4;
-            border: 1px solid #45475a;
+            border: 1px solid var(--borde-fuerte);
             border-radius: 8px;
-            padding: 10px;
+            padding: 11px 12px;
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
             font-size: 0.85rem;
             resize: vertical;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
         }
 
         input, select {
-            background-color: #11111b;
+            background-color: var(--bg-input);
             color: #cdd6f4;
-            border: 1px solid #45475a;
-            border-radius: 6px;
-            padding: 7px 10px;
-            font-size: 0.9rem;
+            border: 1px solid var(--borde-fuerte);
+            border-radius: 7px;
+            padding: 8px 10px;
+            font-size: 0.88rem;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        textarea:focus, input:focus, select:focus {
+            outline: none;
+            border-color: var(--acento);
+            box-shadow: 0 0 0 2px rgba(137, 180, 250, 0.18);
         }
 
         .acciones-barra {
             display: flex;
-            gap: 10px;
+            gap: 8px;
             flex-wrap: wrap;
-            margin-top: 10px;
+            margin-top: 12px;
             align-items: center;
+            justify-content: space-between;
+        }
+
+        .grupo-botones {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .separador-vertical {
+            width: 1px;
+            height: 22px;
+            background-color: var(--borde-fuerte);
+            margin: 0 2px;
         }
 
         .aviso-duplicado {
@@ -80,8 +136,8 @@
             padding: 10px 12px;
             border-radius: 8px;
             background-color: rgba(243, 139, 168, 0.16);
-            border: 1px solid #f38ba8;
-            color: #f38ba8;
+            border: 1px solid var(--peligro);
+            color: var(--peligro);
             font-weight: 700;
             font-size: 0.9rem;
         }
@@ -91,60 +147,86 @@
         }
 
         button {
-            background-color: #89b4fa;
+            background-color: var(--acento);
             color: #11111b;
-            border: none;
-            border-radius: 6px;
+            border: 1px solid transparent;
+            border-radius: 7px;
             padding: 8px 14px;
             font-weight: 600;
             cursor: pointer;
-            font-size: 0.9rem;
+            font-size: 0.86rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: transform 0.1s ease, filter 0.15s ease, background-color 0.15s ease;
         }
 
         button:hover {
-            opacity: 0.92;
+            filter: brightness(1.06);
+        }
+
+        button:active {
+            transform: translateY(1px);
+        }
+
+        button:focus-visible {
+            outline: 2px solid #cdd6f4;
+            outline-offset: 2px;
         }
 
         .btn-secondary {
-            background-color: #45475a;
+            background-color: #2a2b3d;
             color: #cdd6f4;
+            border-color: var(--borde-fuerte);
+        }
+
+        .btn-secondary:hover {
+            background-color: #35374d;
         }
 
         .btn-danger {
+            background-color: rgba(243, 139, 168, 0.16);
+            color: #f38ba8;
+            border-color: rgba(243, 139, 168, 0.45);
+        }
+
+        .btn-danger:hover {
             background-color: #f38ba8;
             color: #11111b;
         }
 
         .btn-success {
-            background-color: #a6e3a1;
+            background-color: var(--exito);
             color: #11111b;
         }
 
         .btn-sm {
-            padding: 5px 10px;
-            font-size: 0.8rem;
+            padding: 6px 10px;
+            font-size: 0.79rem;
+            border-radius: 6px;
         }
 
         .filtros-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
             gap: 10px;
         }
 
         .puntos-box {
             margin-top: 8px;
-            padding: 7px 8px;
-            background-color: #181825;
-            border: 1px solid #313244;
-            border-radius: 6px;
+            padding: 8px 9px;
+            background-color: var(--bg-elevado);
+            border: 1px solid var(--borde);
+            border-radius: 7px;
         }
 
         .puntos-box label {
             display: block;
             font-size: 0.74rem;
             font-weight: 700;
-            color: #f9e2af;
-            margin-bottom: 4px;
+            color: var(--aviso);
+            margin-bottom: 5px;
         }
 
         .puntos-fila-controles {
@@ -155,52 +237,52 @@
         }
 
         .puntos-input {
-            width: 92px;
-            padding: 4px 7px;
+            width: 90px;
+            padding: 5px 7px;
             font-size: 0.82rem;
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         }
 
         .subtitulo-totales-puntos {
-            margin-top: 10px;
+            margin-top: 12px;
             font-size: 0.82rem;
-            color: #a6adc8;
+            color: var(--texto-suave);
         }
 
         .resumen-puntos-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
             gap: 10px;
-            margin-top: 8px;
+            margin-top: 10px;
             margin-bottom: 12px;
         }
 
         .resumen-card {
-            background-color: #181825;
-            border: 1px solid #313244;
-            border-radius: 8px;
-            padding: 10px 12px;
+            background-color: var(--bg-elevado);
+            border: 1px solid var(--borde);
+            border-radius: 9px;
+            padding: 11px 13px;
         }
 
         .resumen-card .titulo {
             font-size: 0.76rem;
-            color: #a6adc8;
+            color: var(--texto-suave);
         }
 
         .resumen-card .valor {
-            font-size: 1.15rem;
+            font-size: 1.18rem;
             font-weight: 700;
-            color: #f9e2af;
-            margin-top: 2px;
+            color: var(--aviso);
+            margin-top: 3px;
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         }
 
         .informe-puntos-wrapper {
             display: none;
             margin-top: 10px;
-            background-color: #181825;
-            border: 1px solid #313244;
-            border-radius: 8px;
+            background-color: var(--bg-elevado);
+            border: 1px solid var(--borde);
+            border-radius: 9px;
             overflow-x: auto;
         }
 
@@ -210,32 +292,41 @@
 
         .tabla-wrapper {
             overflow-x: auto;
-            background-color: #1e1e2e;
-            border: 1px solid #313244;
-            border-radius: 10px;
+            background-color: var(--bg-panel);
+            border: 1px solid var(--borde);
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
         }
 
         table {
             width: 100%;
             border-collapse: collapse;
-            font-size: 0.86rem;
+            font-size: 0.85rem;
         }
 
         th, td {
-            border-bottom: 1px solid #313244;
-            padding: 10px;
+            border-bottom: 1px solid var(--borde);
+            padding: 10px 11px;
             text-align: left;
             vertical-align: top;
         }
 
         th {
-            background-color: #181825;
+            background-color: #161624;
             color: #bac2de;
             font-weight: 700;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
         }
 
         tr.fila-orden {
             cursor: pointer;
+            transition: background-color 0.12s ease;
         }
 
         tr.fila-orden:hover {
@@ -250,11 +341,12 @@
 
         .badge {
             display: inline-block;
-            padding: 2px 7px;
-            border-radius: 5px;
-            font-size: 0.72rem;
-            font-weight: 700;
-            margin-bottom: 4px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 0.7rem;
+            font-weight: 800;
+            letter-spacing: 0.02em;
+            margin-bottom: 5px;
         }
 
         .badge-visor { background-color: #cba6f7; color: #11111b; }
@@ -264,29 +356,29 @@
 
         .text-small {
             font-size: 0.78rem;
-            color: #a6adc8;
+            color: var(--texto-suave);
         }
 
         .mono-dato {
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-            font-size: 0.8rem;
+            font-size: 0.79rem;
         }
 
         .mat-tag {
             display: inline-block;
-            background-color: rgba(166, 227, 161, 0.16);
-            color: #a6e3a1;
+            background-color: rgba(166, 227, 161, 0.15);
+            color: var(--exito);
             border: 1px solid rgba(166, 227, 161, 0.35);
-            border-radius: 4px;
-            padding: 1px 6px;
-            font-size: 0.75rem;
+            border-radius: 5px;
+            padding: 2px 6px;
+            font-size: 0.74rem;
             font-weight: 600;
         }
 
         .eq-con-material {
             margin-bottom: 6px;
             padding-bottom: 4px;
-            border-bottom: 1px dashed #313244;
+            border-bottom: 1px dashed var(--borde);
         }
 
         .eq-sin-material, .item-sam, .item-atlas, .item-telco {
@@ -307,25 +399,25 @@
         .clave-item {
             margin-bottom: 4px;
             padding-bottom: 3px;
-            border-bottom: 1px dotted #313244;
+            border-bottom: 1px dotted var(--borde);
         }
 
         .col-notas {
-            min-width: 230px;
+            min-width: 235px;
             max-width: 300px;
         }
 
         .nota-box-tabla {
-            max-height: calc(var(--alto-celda-compacta) + 45px);
+            max-height: calc(var(--alto-celda-compacta) + 52px);
             overflow-y: auto;
             padding-right: 2px;
         }
 
         .nota-guardada-texto {
-            background-color: #181825;
-            border-left: 3px solid #f9e2af;
+            background-color: var(--bg-elevado);
+            border-left: 3px solid var(--aviso);
             padding: 6px 8px;
-            border-radius: 4px;
+            border-radius: 5px;
             margin-bottom: 6px;
             font-size: 0.8rem;
             white-space: pre-wrap;
@@ -336,27 +428,28 @@
         .nota-input-fila {
             min-height: 46px;
             height: 46px;
-            margin-bottom: 6px;
+            margin-bottom: 7px;
             font-size: 0.8rem;
         }
 
         .nota-acciones-fila {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 6px;
             flex-wrap: wrap;
         }
 
         .estado-guardado {
-            font-size: 0.75rem;
-            color: #a6e3a1;
+            font-size: 0.74rem;
+            color: var(--exito);
         }
 
         .modal-overlay {
             display: none;
             position: fixed;
             inset: 0;
-            background-color: rgba(0, 0, 0, 0.72);
+            background-color: rgba(0, 0, 0, 0.74);
+            backdrop-filter: blur(2px);
             z-index: 1000;
             padding: 20px;
             overflow-y: auto;
@@ -369,10 +462,11 @@
         .modal-caja {
             max-width: 1050px;
             margin: 20px auto;
-            background-color: #1e1e2e;
-            border: 1px solid #45475a;
-            border-radius: 12px;
+            background-color: var(--bg-panel);
+            border: 1px solid var(--borde-fuerte);
+            border-radius: 14px;
             padding: 20px;
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
         }
 
         .modal-cabecera {
@@ -380,7 +474,7 @@
             justify-content: space-between;
             align-items: center;
             gap: 12px;
-            border-bottom: 1px solid #313244;
+            border-bottom: 1px solid var(--borde);
             padding-bottom: 12px;
             margin-bottom: 16px;
             flex-wrap: wrap;
@@ -388,7 +482,7 @@
 
         .modal-cabecera h2 {
             margin: 0;
-            font-size: 1.15rem;
+            font-size: 1.12rem;
             color: #cdd6f4;
         }
 
@@ -396,6 +490,7 @@
             display: flex;
             gap: 8px;
             flex-wrap: wrap;
+            align-items: center;
         }
 
         .modal-grid {
@@ -406,17 +501,17 @@
         }
 
         .detalle-seccion {
-            background-color: #181825;
-            border: 1px solid #313244;
-            border-radius: 8px;
+            background-color: var(--bg-elevado);
+            border: 1px solid var(--borde);
+            border-radius: 9px;
             padding: 14px;
             margin-bottom: 14px;
         }
 
         .detalle-seccion h3 {
             margin: 0 0 10px 0;
-            font-size: 0.98rem;
-            color: #89b4fa;
+            font-size: 0.96rem;
+            color: var(--acento);
         }
 
         .kv-grid {
@@ -426,16 +521,16 @@
         }
 
         .kv-item {
-            background-color: #1e1e2e;
-            border: 1px solid #313244;
-            border-radius: 6px;
-            padding: 8px;
+            background-color: var(--bg-panel);
+            border: 1px solid var(--borde);
+            border-radius: 7px;
+            padding: 8px 10px;
         }
 
         .raw-box {
-            background-color: #11111b;
-            border: 1px solid #313244;
-            border-radius: 6px;
+            background-color: var(--bg-input);
+            border: 1px solid var(--borde);
+            border-radius: 7px;
             padding: 10px;
             max-height: 220px;
             overflow-y: auto;
@@ -443,6 +538,18 @@
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
             font-size: 0.78rem;
             color: #bac2de;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 12px;
+            }
+            .panel {
+                padding: 14px;
+            }
+            .separador-vertical {
+                display: none;
+            }
         }
 
         @media print {
@@ -511,18 +618,26 @@
     </style>
 </head>
 <body>
-    <h1>Registros Almacenados</h1>
+    <header class="app-cabecera">
+        <h1>Registros Almacenados</h1>
+        <span class="subtitulo-app">Visor · Telco · Atlas · SAM</span>
+    </header>
 
     <section class="panel">
         <h2>Capturar Orden o Avería</h2>
         <textarea id="txtBruto" placeholder="Pega aquí el boletín o texto de Visor, Telco, Atlas o SAM..." oninput="ocultarAvisoDuplicado()"></textarea>
         <div class="acciones-barra">
-            <button type="button" onclick="procesarOrden()">Procesar y Guardar</button>
-            <button type="button" class="btn-secondary" onclick="document.getElementById('txtBruto').value = ''; ocultarAvisoDuplicado();">Limpiar Texto</button>
-            <button type="button" class="btn-success" onclick="exportarBD()">Exportar BD</button>
-            <button type="button" class="btn-secondary" onclick="document.getElementById('inputImportarBD').click()">Importar BD</button>
-            <input type="file" id="inputImportarBD" accept=".json,application/json" style="display:none" onchange="importarBD(event)">
-            <button type="button" class="btn-danger" onclick="borrarTodaLaBD()">Borrar Toda la BD</button>
+            <div class="grupo-botones">
+                <button type="button" onclick="procesarOrden()">Procesar y Guardar</button>
+                <button type="button" class="btn-secondary" onclick="document.getElementById('txtBruto').value = ''; ocultarAvisoDuplicado();">Limpiar Texto</button>
+                <span class="separador-vertical"></span>
+                <button type="button" class="btn-success" onclick="exportarBD()">Exportar BD</button>
+                <button type="button" class="btn-secondary" onclick="document.getElementById('inputImportarBD').click()">Importar BD</button>
+                <input type="file" id="inputImportarBD" accept=".json,application/json" style="display:none" onchange="importarBD(event)">
+            </div>
+            <div class="grupo-botones">
+                <button type="button" class="btn-danger" onclick="borrarTodaLaBD()">Borrar Toda la BD</button>
+            </div>
         </div>
         <div id="avisoDuplicado" class="aviso-duplicado" role="alert">numero de orde repetida</div>
     </section>
@@ -543,7 +658,9 @@
             <input type="date" id="searchFecha" onchange="filtrarOrdenes()">
         </div>
         <div class="acciones-barra">
-            <button type="button" class="btn-secondary btn-sm" onclick="limpiarFiltros()">Limpiar Filtros</button>
+            <div class="grupo-botones">
+                <button type="button" class="btn-secondary btn-sm" onclick="limpiarFiltros()">Limpiar Filtros</button>
+            </div>
         </div>
     </section>
 
@@ -560,9 +677,13 @@
             </div>
         </div>
         <div class="acciones-barra">
-            <button type="button" class="btn-success btn-sm" onclick="buscarPuntosPorRango()">Consultar Puntos</button>
-            <button type="button" class="btn-secondary btn-sm" onclick="limpiarRangoPuntos()">Limpiar Fechas</button>
-            <button type="button" class="btn-secondary btn-sm" onclick="imprimirInformePuntos()">Imprimir Informe</button>
+            <div class="grupo-botones">
+                <button type="button" class="btn-success btn-sm" onclick="buscarPuntosPorRango()">Consultar Puntos</button>
+                <button type="button" class="btn-secondary btn-sm" onclick="limpiarRangoPuntos()">Limpiar Fechas</button>
+            </div>
+            <div class="grupo-botones">
+                <button type="button" class="btn-secondary btn-sm" onclick="imprimirInformePuntos()">Imprimir Informe</button>
+            </div>
         </div>
 
         <div id="subtituloTotalesPuntos" class="subtitulo-totales-puntos"></div>
@@ -2279,8 +2400,9 @@
         function configurarBotonesModal(id) {
             document.getElementById('modalBotones').innerHTML = `
                 <button type="button" class="btn-success" onclick="imprimirOrdenPorId('${escapeHtml(id)}', event)">Imprimir</button>
-                <button type="button" class="btn-danger" onclick="eliminarOrden('${escapeHtml(id)}', event, true)">Eliminar Registro</button>
                 <button type="button" class="btn-secondary" onclick="cerrarModal()">Cerrar</button>
+                <span class="separador-vertical"></span>
+                <button type="button" class="btn-danger" onclick="eliminarOrden('${escapeHtml(id)}', event, true)">Eliminar Registro</button>
             `;
         }
 
