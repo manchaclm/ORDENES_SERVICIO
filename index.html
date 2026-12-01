@@ -641,20 +641,44 @@
             refrescarTotalesPuntos();
         };
 
+        function normalizarFechaIso(valor) {
+            if (!valor) return '';
+            const s = String(valor).trim();
+            const mIso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+            if (mIso) {
+                return `${mIso[1]}-${mIso[2].padStart(2, '0')}-${mIso[3].padStart(2, '0')}`;
+            }
+            const mDmy = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+            if (mDmy) {
+                return `${mDmy[3]}-${mDmy[2].padStart(2, '0')}-${mDmy[1].padStart(2, '0')}`;
+            }
+            return fechaIsoDesdeTexto(s);
+        }
+
         function normalizarRegistrosExistentes() {
             try {
                 const db = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
                 let modificado = false;
                 db.forEach(reg => {
                     if (!reg || typeof reg !== 'object') return;
-                    if (!reg.fechaCaptura && reg.fecha) {
+                    const capNorm = normalizarFechaIso(reg.fechaCaptura || reg.fecha || '');
+                    if (capNorm) {
+                        if (reg.fechaCaptura !== capNorm) {
+                            reg.fechaCaptura = capNorm;
+                            modificado = true;
+                        }
+                        if (reg.fecha !== capNorm) {
+                            reg.fecha = capNorm;
+                            modificado = true;
+                        }
+                    } else if (!reg.fechaCaptura && reg.fecha) {
                         reg.fechaCaptura = reg.fecha;
                         modificado = true;
-                    }
-                    if (!reg.fecha && reg.fechaCaptura) {
+                    } else if (!reg.fecha && reg.fechaCaptura) {
                         reg.fecha = reg.fechaCaptura;
                         modificado = true;
                     }
+
                     if (reg.tipo === 'visor') {
                         reg.cliente = reg.cliente || {};
                         if (!reg.cliente.numeroAdministrativo) {
@@ -717,7 +741,7 @@
 
         function obtenerFechaCapturaRegistro(orden) {
             if (!orden || typeof orden !== 'object') return '';
-            return orden.fechaCaptura || orden.fecha || '';
+            return normalizarFechaIso(orden.fechaCaptura || orden.fecha || '');
         }
 
         function obtenerMesEnCursoPrefijo() {
@@ -784,7 +808,7 @@
                 const totalesMes = calcularTotalesDeRegistros(registrosMes);
                 actualizarTarjetasTotales(
                     totalesMes,
-                    `Totales acumulados en el mes en curso (${mesPrefijo}) según fecha de captura.`
+                    `Totales acumulados en el mes en curso (${mesPrefijo}) según fecha de captura — ${registrosMes.length} registro(s).`
                 );
                 if (contListado) {
                     contListado.classList.remove('visible');
@@ -795,15 +819,16 @@
                 return;
             }
 
-            const desde = document.getElementById('puntosFechaDesde')?.value || '';
-            const hasta = document.getElementById('puntosFechaHasta')?.value || '';
+            const desde = normalizarFechaIso(document.getElementById('puntosFechaDesde')?.value || '');
+            const hasta = normalizarFechaIso(document.getElementById('puntosFechaHasta')?.value || '');
 
             const filtrados = db.filter(o => {
                 const fechaCap = obtenerFechaCapturaRegistro(o);
-                if (desde && (!fechaCap || fechaCap < desde)) return false;
-                if (hasta && (!fechaCap || fechaCap > hasta)) return false;
+                if (!fechaCap) return false;
+                if (desde && fechaCap < desde) return false;
+                if (hasta && fechaCap > hasta) return false;
                 return true;
-            });
+            }).sort((a, b) => obtenerFechaCapturaRegistro(b).localeCompare(obtenerFechaCapturaRegistro(a)));
 
             const totales = calcularTotalesDeRegistros(filtrados);
             const rangoEtiqueta = `${desde || 'inicio'} a ${hasta || 'fin'}`;
@@ -827,13 +852,14 @@
                 const esAveria = o.tipo === 'sam_averia';
                 const categoriaTexto = esAveria ? 'Avería (SAM)' : `Alta (${o.tipo.toUpperCase()})`;
                 const fechaCap = obtenerFechaCapturaRegistro(o) || '-';
+                const horaCap = o.horaCaptura ? ` ${o.horaCaptura}` : '';
                 const numOrden = obtenerNumeroOrdenVisible(o);
                 const clienteNom = obtenerClienteVisible(o);
                 const ptsStr = mostrarPuntos3Dec(o.puntos);
 
                 return `
                     <tr>
-                        <td class="mono-dato">${escapeHtml(fechaCap)}</td>
+                        <td class="mono-dato">${escapeHtml(fechaCap)}<span class="text-small">${escapeHtml(horaCap)}</span></td>
                         <td>${escapeHtml(categoriaTexto)}</td>
                         <td class="mono-dato"><strong>${escapeHtml(numOrden)}</strong></td>
                         <td>${escapeHtml(clienteNom)}</td>
@@ -1115,10 +1141,13 @@
                         if (!reg.id) {
                             reg.id = 'IMP-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
                         }
-                        if (!reg.fechaCaptura && reg.fecha) {
+                        const capNorm = normalizarFechaIso(reg.fechaCaptura || reg.fecha || '');
+                        if (capNorm) {
+                            reg.fechaCaptura = capNorm;
+                            reg.fecha = capNorm;
+                        } else if (!reg.fechaCaptura && reg.fecha) {
                             reg.fechaCaptura = reg.fecha;
-                        }
-                        if (!reg.fecha && reg.fechaCaptura) {
+                        } else if (!reg.fecha && reg.fechaCaptura) {
                             reg.fecha = reg.fechaCaptura;
                         }
                         if (reg.puntos === undefined || reg.puntos === null || reg.puntos === '') {
@@ -1278,8 +1307,8 @@
                 const yyyy = mDmy[3];
                 return `${yyyy}-${mm}-${dd}`;
             }
-            const mIso = fechaStr.match(/(\d{4})-(\d{2})-(\d{2})/);
-            if (mIso) return `${mIso[1]}-${mIso[2]}-${mIso[3]}`;
+            const mIso = fechaStr.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+            if (mIso) return `${mIso[1]}-${mIso[2].padStart(2, '0')}-${mIso[3].padStart(2, '0')}`;
             return '';
         }
 
@@ -2874,7 +2903,7 @@
             const fCli = document.getElementById('searchCliente').value.toLowerCase().trim().replace(/\s+/g, ' ');
             const fOrd = document.getElementById('searchOrden').value.toLowerCase().trim().replace(/\s+/g, ' ');
             const fDat = document.getElementById('searchDato').value.toLowerCase().trim().replace(/\s+/g, ' ');
-            const fFec = document.getElementById('searchFecha').value;
+            const fFec = normalizarFechaIso(document.getElementById('searchFecha').value);
 
             const filtrados = db.filter(o => {
                 if (fTipo && o.tipo !== fTipo) return false;
