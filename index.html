@@ -109,7 +109,7 @@
 
         .acciones-barra {
             display: flex;
-            gap: 8px;
+            gap: 10px;
             flex-wrap: wrap;
             margin-top: 12px;
             align-items: center;
@@ -159,6 +159,7 @@
             align-items: center;
             justify-content: center;
             gap: 6px;
+            white-space: nowrap;
             transition: transform 0.1s ease, filter 0.15s ease, background-color 0.15s ease;
         }
 
@@ -292,6 +293,7 @@
 
         .tabla-wrapper {
             overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
             background-color: var(--bg-panel);
             border: 1px solid var(--borde);
             border-radius: 12px;
@@ -300,8 +302,13 @@
 
         table {
             width: 100%;
+            min-width: 980px;
             border-collapse: collapse;
             font-size: 0.85rem;
+        }
+
+        .informe-puntos-wrapper table {
+            min-width: 620px;
         }
 
         th, td {
@@ -403,12 +410,12 @@
         }
 
         .col-notas {
-            min-width: 235px;
-            max-width: 300px;
+            min-width: 255px;
+            max-width: 310px;
         }
 
         .nota-box-tabla {
-            max-height: calc(var(--alto-celda-compacta) + 52px);
+            max-height: calc(var(--alto-celda-compacta) + 58px);
             overflow-y: auto;
             padding-right: 2px;
         }
@@ -540,15 +547,33 @@
             color: #bac2de;
         }
 
-        @media (max-width: 600px) {
+        @media (max-width: 768px) {
             body {
                 padding: 12px;
             }
             .panel {
                 padding: 14px;
+                border-radius: 10px;
             }
             .separador-vertical {
                 display: none;
+            }
+            .acciones-barra {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .grupo-botones {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 8px;
+                width: 100%;
+            }
+            .grupo-botones > button:only-child {
+                grid-column: 1 / -1;
+            }
+            .grupo-botones button {
+                width: 100%;
+                padding: 9px 10px;
             }
         }
 
