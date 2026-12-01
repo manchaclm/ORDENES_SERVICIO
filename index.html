@@ -131,6 +131,72 @@
             gap: 10px;
         }
 
+        .puntos-box {
+            margin-top: 8px;
+            padding: 7px 8px;
+            background-color: #181825;
+            border: 1px solid #313244;
+            border-radius: 6px;
+        }
+
+        .puntos-box label {
+            display: block;
+            font-size: 0.74rem;
+            font-weight: 700;
+            color: #f9e2af;
+            margin-bottom: 4px;
+        }
+
+        .puntos-fila-controles {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .puntos-input {
+            width: 82px;
+            padding: 4px 7px;
+            font-size: 0.82rem;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+
+        .resumen-puntos-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 10px;
+            margin-top: 12px;
+            margin-bottom: 12px;
+        }
+
+        .resumen-card {
+            background-color: #181825;
+            border: 1px solid #313244;
+            border-radius: 8px;
+            padding: 10px 12px;
+        }
+
+        .resumen-card .titulo {
+            font-size: 0.76rem;
+            color: #a6adc8;
+        }
+
+        .resumen-card .valor {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: #f9e2af;
+            margin-top: 2px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+
+        .informe-puntos-wrapper {
+            margin-top: 10px;
+            background-color: #181825;
+            border: 1px solid #313244;
+            border-radius: 8px;
+            overflow-x: auto;
+        }
+
         .tabla-wrapper {
             overflow-x: auto;
             background-color: #1e1e2e;
@@ -470,6 +536,57 @@
         </div>
     </section>
 
+    <section class="panel" id="panelPuntosRango">
+        <h2>Consulta de Puntos por Rango de Fechas</h2>
+        <div class="filtros-grid">
+            <div>
+                <label class="text-small" for="puntosFechaDesde">Desde fecha</label><br>
+                <input type="date" id="puntosFechaDesde" style="width:100%; margin-top:4px;" onchange="generarInformePuntos()">
+            </div>
+            <div>
+                <label class="text-small" for="puntosFechaHasta">Hasta fecha</label><br>
+                <input type="date" id="puntosFechaHasta" style="width:100%; margin-top:4px;" onchange="generarInformePuntos()">
+            </div>
+        </div>
+        <div class="acciones-barra">
+            <button type="button" class="btn-success btn-sm" onclick="generarInformePuntos()">Consultar Puntos</button>
+            <button type="button" class="btn-secondary btn-sm" onclick="limpiarRangoPuntos()">Limpiar Fechas</button>
+            <button type="button" class="btn-secondary btn-sm" onclick="imprimirInformePuntos()">Imprimir Informe</button>
+        </div>
+
+        <div class="resumen-puntos-grid">
+            <div class="resumen-card">
+                <div class="titulo">Total Puntos Averías (SAM)</div>
+                <div class="valor" id="totalPuntosAverias">0</div>
+            </div>
+            <div class="resumen-card">
+                <div class="titulo">Total Puntos Altas (Visor / Telco / Atlas)</div>
+                <div class="valor" id="totalPuntosAltas">0</div>
+            </div>
+            <div class="resumen-card">
+                <div class="titulo">Total Puntos General</div>
+                <div class="valor" id="totalPuntosGeneral">0</div>
+            </div>
+        </div>
+
+        <div class="informe-puntos-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Categoría / Tipo</th>
+                        <th>Número de Orden / Avería</th>
+                        <th>Cliente / Titular</th>
+                        <th>Puntos Realizados</th>
+                    </tr>
+                </thead>
+                <tbody id="tbodyInformePuntos">
+                    <tr><td colspan="5" style="text-align:center; color:#888; padding:16px;">Selecciona un rango de fechas o pulsa Consultar Puntos.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
     <div class="tabla-wrapper">
         <table>
             <thead>
@@ -509,6 +626,7 @@
         window.onload = function () {
             normalizarRegistrosExistentes();
             listarOrdenes();
+            generarInformePuntos();
         };
 
         function normalizarRegistrosExistentes() {
@@ -516,18 +634,24 @@
                 const db = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
                 let modificado = false;
                 db.forEach(reg => {
-                    if (!reg || reg.tipo !== 'visor') return;
-                    reg.cliente = reg.cliente || {};
-                    if (!reg.cliente.numeroAdministrativo) {
-                        const extraido = extraerNumeroAdministrativoVisor(
-                            normalizarEntrada(reg.rawTexto || ''),
-                            reg.claves || [],
-                            reg.rawTexto || ''
-                        );
-                        if (extraido) {
-                            reg.cliente.numeroAdministrativo = extraido;
-                            modificado = true;
+                    if (!reg || typeof reg !== 'object') return;
+                    if (reg.tipo === 'visor') {
+                        reg.cliente = reg.cliente || {};
+                        if (!reg.cliente.numeroAdministrativo) {
+                            const extraido = extraerNumeroAdministrativoVisor(
+                                normalizarEntrada(reg.rawTexto || ''),
+                                reg.claves || [],
+                                reg.rawTexto || ''
+                            );
+                            if (extraido) {
+                                reg.cliente.numeroAdministrativo = extraido;
+                                modificado = true;
+                            }
                         }
+                    }
+                    if (reg.puntos === undefined || reg.puntos === null || reg.puntos === '') {
+                        reg.puntos = 0;
+                        modificado = true;
                     }
                 });
                 if (modificado) {
@@ -536,6 +660,162 @@
             } catch (e) {
                 console.error('Error normalizando registros existentes:', e);
             }
+        }
+
+        function formatearPuntos(valor) {
+            const num = parseFloat(String(valor ?? '0').replace(',', '.'));
+            if (Number.isNaN(num)) return 0;
+            return Math.round(num * 100) / 100;
+        }
+
+        function guardarPuntosOrden(id, valorInput, event = null) {
+            if (event) {
+                event.stopPropagation();
+            }
+            const db = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+            const idx = db.findIndex(o => o.id === id);
+            if (idx === -1) return;
+
+            const puntosLimpios = formatearPuntos(valorInput);
+            db[idx].puntos = puntosLimpios;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+
+            const inputEl = document.getElementById(`puntos-input-${id}`);
+            if (inputEl) inputEl.value = puntosLimpios;
+
+            const estadoEl = document.getElementById(`puntos-estado-${id}`);
+            if (estadoEl) {
+                estadoEl.textContent = `${puntosLimpios} ptos`;
+            }
+
+            generarInformePuntos();
+        }
+
+        function obtenerFechaRegistroParaRango(orden) {
+            return orden.fechaBoletin || orden.fechaCaptura || orden.fecha || '';
+        }
+
+        function obtenerNumeroOrdenVisible(orden) {
+            if (!orden || typeof orden !== 'object') return '-';
+            if (orden.tipo === 'sam_averia') return orden.sam?.idAveria || orden.cliente?.orden || '-';
+            if (orden.tipo === 'atlas') return orden.atlas?.numeroOrden || orden.cliente?.orden || '-';
+            if (orden.tipo === 'telco_alta') return orden.telco?.woCorto || orden.telco?.coCorto || orden.cliente?.orden || '-';
+            return orden.cliente?.orden || '-';
+        }
+
+        function obtenerClienteVisible(orden) {
+            if (!orden || typeof orden !== 'object') return 'Sin cliente';
+            if (orden.tipo === 'sam_averia') return orden.sam?.nombreCliente || orden.cliente?.nombre || 'Sin cliente';
+            if (orden.tipo === 'atlas') return orden.atlas?.cliente || orden.cliente?.nombre || 'Sin cliente';
+            if (orden.tipo === 'telco_alta') return orden.telco?.titular || orden.cliente?.nombre || 'Sin cliente';
+            return orden.cliente?.nombre || 'Sin cliente';
+        }
+
+        function limpiarRangoPuntos() {
+            document.getElementById('puntosFechaDesde').value = '';
+            document.getElementById('puntosFechaHasta').value = '';
+            generarInformePuntos();
+        }
+
+        function generarInformePuntos() {
+            const db = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+            const desde = document.getElementById('puntosFechaDesde')?.value || '';
+            const hasta = document.getElementById('puntosFechaHasta')?.value || '';
+            const tbodyInf = document.getElementById('tbodyInformePuntos');
+
+            if (!tbodyInf) return;
+
+            const filtrados = db.filter(o => {
+                const fechaRef = obtenerFechaRegistroParaRango(o);
+                if (desde && (!fechaRef || fechaRef < desde)) return false;
+                if (hasta && (!fechaRef || fechaRef > hasta)) return false;
+                return true;
+            });
+
+            let totalAverias = 0;
+            let totalAltas = 0;
+
+            filtrados.forEach(o => {
+                const pts = formatearPuntos(o.puntos);
+                if (o.tipo === 'sam_averia') {
+                    totalAverias += pts;
+                } else {
+                    totalAltas += pts;
+                }
+            });
+
+            totalAverias = Math.round(totalAverias * 100) / 100;
+            totalAltas = Math.round(totalAltas * 100) / 100;
+            const totalGeneral = Math.round((totalAverias + totalAltas) * 100) / 100;
+
+            document.getElementById('totalPuntosAverias').textContent = totalAverias;
+            document.getElementById('totalPuntosAltas').textContent = totalAltas;
+            document.getElementById('totalPuntosGeneral').textContent = totalGeneral;
+
+            if (filtrados.length === 0) {
+                tbodyInf.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#888; padding:16px;">No hay registros en el rango seleccionado.</td></tr>`;
+                return;
+            }
+
+            tbodyInf.innerHTML = filtrados.map(o => {
+                const esAveria = o.tipo === 'sam_averia';
+                const categoriaTexto = esAveria ? 'Avería (SAM)' : `Alta (${o.tipo.toUpperCase()})`;
+                const fechaRef = obtenerFechaRegistroParaRango(o) || '-';
+                const numOrden = obtenerNumeroOrdenVisible(o);
+                const clienteNom = obtenerClienteVisible(o);
+                const pts = formatearPuntos(o.puntos);
+
+                return `
+                    <tr>
+                        <td class="mono-dato">${escapeHtml(fechaRef)}</td>
+                        <td>${escapeHtml(categoriaTexto)}</td>
+                        <td class="mono-dato"><strong>${escapeHtml(numOrden)}</strong></td>
+                        <td>${escapeHtml(clienteNom)}</td>
+                        <td class="mono-dato"><strong>${escapeHtml(pts)}</strong></td>
+                    </tr>
+                `;
+            }).join('') + `
+                <tr style="background:#11111b;">
+                    <td colspan="4" style="text-align:right;"><strong>TOTAL AVERÍAS:</strong></td>
+                    <td class="mono-dato"><strong>${totalAverias}</strong></td>
+                </tr>
+                <tr style="background:#11111b;">
+                    <td colspan="4" style="text-align:right;"><strong>TOTAL ALTAS:</strong></td>
+                    <td class="mono-dato"><strong>${totalAltas}</strong></td>
+                </tr>
+                <tr style="background:#14141f;">
+                    <td colspan="4" style="text-align:right;"><strong>TOTAL GENERAL:</strong></td>
+                    <td class="mono-dato"><strong>${totalGeneral}</strong></td>
+                </tr>
+            `;
+        }
+
+        function imprimirInformePuntos() {
+            const desde = document.getElementById('puntosFechaDesde')?.value || 'inicio';
+            const hasta = document.getElementById('puntosFechaHasta')?.value || 'fin';
+            const tablaHtml = document.querySelector('.informe-puntos-wrapper')?.innerHTML || '';
+            const totAv = document.getElementById('totalPuntosAverias')?.textContent || '0';
+            const totAl = document.getElementById('totalPuntosAltas')?.textContent || '0';
+            const totGe = document.getElementById('totalPuntosGeneral')?.textContent || '0';
+
+            const caja = document.createElement('div');
+            caja.style.cssText = 'position:fixed;inset:0;background:#fff;color:#111;padding:20px;z-index:99999;overflow:auto;font-family:system-ui,-apple-system,sans-serif;';
+            caja.innerHTML = `
+                <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #222;padding-bottom:10px;margin-bottom:14px;">
+                    <h2 style="margin:0;font-size:1.15rem;color:#111;">Informe de Puntos (${escapeHtml(desde)} a ${escapeHtml(hasta)})</h2>
+                    <button type="button" id="btnCerrarInfPrint" style="background:#222;color:#fff;padding:6px 12px;border:none;border-radius:6px;cursor:pointer;">Volver</button>
+                </div>
+                <p style="color:#111;"><strong>Total Averías:</strong> ${escapeHtml(totAv)} &nbsp;|&nbsp; <strong>Total Altas:</strong> ${escapeHtml(totAl)} &nbsp;|&nbsp; <strong>Total General:</strong> ${escapeHtml(totGe)}</p>
+                ${tablaHtml}
+            `;
+
+            const limpiar = () => {
+                if (caja.parentNode) caja.parentNode.removeChild(caja);
+            };
+            caja.querySelector('#btnCerrarInfPrint').onclick = limpiar;
+            document.body.appendChild(caja);
+            window.addEventListener('afterprint', limpiar, { once: true });
+            setTimeout(() => window.print(), 80);
         }
 
         function mostrarAvisoDuplicado(detalleNum = '') {
@@ -607,6 +887,7 @@
                 cerrarModal();
             }
             filtrarOrdenes();
+            generarInformePuntos();
         }
 
         function limpiarNombreArchivoPdf(texto) {
@@ -753,6 +1034,9 @@
                         if (!reg.id) {
                             reg.id = 'IMP-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
                         }
+                        if (reg.puntos === undefined || reg.puntos === null || reg.puntos === '') {
+                            reg.puntos = 0;
+                        }
                         idsExistentes.add(reg.id);
                         if (numOrd) ordenesExistentes.add(numOrd);
                         combinados.push(reg);
@@ -762,6 +1046,7 @@
                     localStorage.setItem(STORAGE_KEY, JSON.stringify(combinados));
                     normalizarRegistrosExistentes();
                     listarOrdenes();
+                    generarInformePuntos();
                     alert(`Importación completada: ${agregados} registro(s) nuevo(s) añadido(s), ${omitidos} duplicado(s) o no válido(s) omitido(s).`);
                 } catch (err) {
                     alert('No se pudo leer el archivo JSON: ' + err.message);
@@ -1003,6 +1288,7 @@
                 fecha: fechaCaptura,
                 fechaCaptura,
                 fechaBoletin: fechaBoletinIso,
+                puntos: 0,
                 notaActuacion: '',
                 notaActualizada: '',
                 cliente,
@@ -1297,6 +1583,7 @@
                 fecha: fechaCaptura,
                 fechaCaptura,
                 fechaBoletin: fechaBoletinIso,
+                puntos: 0,
                 notaActuacion: '',
                 notaActualizada: '',
                 cliente,
@@ -1522,6 +1809,7 @@
                 fechaCaptura,
                 fechaBoletin: fechaBoletinIso,
                 fechaHoraOriginal: fechaTexto,
+                puntos: 0,
                 notaActuacion: '',
                 notaActualizada: '',
                 cliente,
@@ -1739,6 +2027,7 @@
                 fecha: fechaCaptura,
                 fechaCaptura,
                 fechaBoletin: fechaBoletinIso,
+                puntos: 0,
                 notaActuacion: '',
                 notaActualizada: '',
                 cliente,
@@ -1780,6 +2069,7 @@
             const fechaCaptura = obtenerFechaCapturaIso();
             orden.fecha = fechaCaptura;
             orden.fechaCaptura = fechaCaptura;
+            orden.puntos = 0;
             orden.horaCaptura = new Date().toLocaleTimeString('es-ES', {
                 hour: '2-digit',
                 minute: '2-digit'
@@ -1790,6 +2080,7 @@
 
             document.getElementById('txtBruto').value = '';
             listarOrdenes();
+            generarInformePuntos();
         }
 
         function escapeHtml(str) {
@@ -1798,6 +2089,28 @@
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')
                 .replace(/"/g, '&quot;');
+        }
+
+        function renderBloquePuntosCelda(orden) {
+            const pts = formatearPuntos(orden.puntos);
+            const idEsc = escapeHtml(orden.id);
+            return `
+                <div class="puntos-box" onclick="event.stopPropagation()">
+                    <label for="puntos-input-${idEsc}">Puntos</label>
+                    <div class="puntos-fila-controles">
+                        <input
+                            type="number"
+                            step="any"
+                            id="puntos-input-${idEsc}"
+                            class="puntos-input"
+                            value="${escapeHtml(pts)}"
+                            onchange="guardarPuntosOrden('${idEsc}', this.value, event)"
+                        >
+                        <button type="button" class="btn-success btn-sm" onclick="guardarPuntosOrden('${idEsc}', document.getElementById('puntos-input-${idEsc}').value, event)">Guardar</button>
+                        <span class="estado-guardado" id="puntos-estado-${idEsc}">${escapeHtml(pts)} ptos</span>
+                    </div>
+                </div>
+            `;
         }
 
         function renderListaTexto(arr, vacioTexto = 'Sin registros') {
@@ -1871,6 +2184,7 @@
 
                 const fechaMostrar = orden.fechaCaptura || orden.fecha || '-';
                 const horaMostrar = orden.horaCaptura ? ` · ${orden.horaCaptura}` : '';
+                const puntosHtml = renderBloquePuntosCelda(orden);
 
                 let celdasHtml = '';
 
@@ -1902,6 +2216,7 @@
                             <span class="badge badge-sam">AVERÍA SAM</span><br>
                             <strong>${escapeHtml(fechaMostrar)}</strong><span class="text-small">${escapeHtml(horaMostrar)}</span><br>
                             <span class="text-small">SEG: ${escapeHtml(s.seg || '-')}</span>
+                            ${puntosHtml}
                         </div></td>
                         <td><div class="celda-compacta">
                             <strong>${escapeHtml(s.nombreCliente || 'Sin cliente')}</strong><br>
@@ -1949,6 +2264,7 @@
                             <span class="badge badge-atlas">ATLAS</span><br>
                             <strong>${escapeHtml(fechaMostrar)}</strong><span class="text-small">${escapeHtml(horaMostrar)}</span><br>
                             <span class="text-small">Año: ${escapeHtml(orden.cliente.anio || '-')}</span>
+                            ${puntosHtml}
                         </div></td>
                         <td><div class="celda-compacta">
                             <strong>${escapeHtml(a.cliente || 'Sin cliente')}</strong><br>
@@ -2005,6 +2321,7 @@
                             <span class="badge badge-telco">TELCO ALTA</span><br>
                             <strong>${escapeHtml(fechaMostrar)}</strong><span class="text-small">${escapeHtml(horaMostrar)}</span><br>
                             <span class="text-small">${escapeHtml(t.fecha || '')}</span>
+                            ${puntosHtml}
                         </div></td>
                         <td><div class="celda-compacta">
                             <strong>${escapeHtml(t.titular || 'Sin titular')}</strong><br>
@@ -2053,6 +2370,7 @@
                             <span class="badge badge-visor">VISOR</span><br>
                             <strong>${escapeHtml(fechaMostrar)}</strong><span class="text-small">${escapeHtml(horaMostrar)}</span><br>
                             <span class="text-small">Año: ${escapeHtml(orden.cliente.anio || '-')}</span>
+                            ${puntosHtml}
                         </div></td>
                         <td><div class="celda-compacta">
                             <strong>${escapeHtml(orden.cliente.nombre || 'Sin titular')}</strong><br>
@@ -2603,6 +2921,7 @@
             if (confirm('¿Borrar todos los registros guardados en este navegador?')) {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify([]));
                 listarOrdenes();
+                generarInformePuntos();
             }
         }
 
