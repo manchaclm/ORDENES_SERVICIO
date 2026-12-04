@@ -447,7 +447,7 @@
 
         .catalogo-form-grid {
             display: grid;
-            grid-template-columns: minmax(140px, 1fr) minmax(240px, 2.5fr) auto;
+            grid-template-columns: minmax(120px, 1fr) minmax(130px, 1fr) minmax(220px, 2.5fr) auto;
             gap: 8px;
             align-items: center;
             margin-bottom: 10px;
@@ -753,14 +753,15 @@
     <section class="panel">
         <h2>Base de Datos / Catálogo de Materiales (Solo con Código de Material)</h2>
         <div class="catalogo-form-grid">
-            <input type="text" id="catMatCodigo" class="mono-dato" placeholder="Código material (obligatorio, ej. 818262)">
-            <input type="text" id="catMatDescripcion" placeholder="Descripción del material (ej. RCATASF3-[SFP Monofibra 1000Base-BX20D])">
+            <input type="text" id="catMatEquipo" class="mono-dato" placeholder="Código equipo (ej. 0A0ZC)">
+            <input type="text" id="catMatCodigo" class="mono-dato" placeholder="Código material (obligatorio, ej. 426115)">
+            <input type="text" id="catMatDescripcion" placeholder="Descripción del material (ej. Terminal avanzado Unify FD...)">
             <button type="button" class="btn-success btn-sm" onclick="guardarMaterialCatalogoDesdePanel()">Guardar en Catálogo</button>
         </div>
         <div class="acciones-barra">
             <div class="grupo-botones">
                 <button type="button" class="btn-secondary btn-sm" id="btnToggleCatalogo" onclick="toggleTablaCatalogo()">Ver Catálogo de Materiales (0)</button>
-                <input type="text" id="searchCatalogoMat" placeholder="Filtrar catálogo por código o descripción..." oninput="renderizarCatalogoMateriales()" style="min-width: 240px;">
+                <input type="text" id="searchCatalogoMat" placeholder="Filtrar por código equipo, material o descripción..." oninput="renderizarCatalogoMateriales()" style="min-width: 260px;">
             </div>
             <span class="text-small" id="resumenCatalogoInfo">Solo se vuelcan registros con código de material (capturados o añadidos).</span>
         </div>
@@ -768,10 +769,9 @@
             <table>
                 <thead>
                     <tr>
+                        <th>Código Equipo</th>
                         <th>Código Material</th>
                         <th>Descripción</th>
-                        <th>Origen</th>
-                        <th>Último Uso</th>
                         <th>Acciones</th>
                     </tr>
                 </thead>
@@ -931,10 +931,10 @@
             renderizarCatalogoMateriales();
         }
 
-        function registrarMaterialEnCatalogo(codigo, descripcion, origen = 'Manual') {
+        function registrarMaterialEnCatalogo(codigo, descripcion, codigoEquipo = '') {
             const cod = String(codigo || '').trim();
             const desc = String(descripcion || '').trim();
-            // Regla estricta: solo los que tienen código de material entran en la BD de materiales
+            const codEq = String(codigoEquipo || '').trim();
             if (!cod) return null;
 
             const catalogo = obtenerCatalogoMateriales();
@@ -944,6 +944,9 @@
             const idx = catalogo.findIndex(m => String(m.codigo || '').trim().toUpperCase() === codNorm);
 
             if (idx !== -1) {
+                if (codEq && !catalogo[idx].codigoEquipo) {
+                    catalogo[idx].codigoEquipo = codEq;
+                }
                 if (desc && (!catalogo[idx].descripcion || desc.length > catalogo[idx].descripcion.length)) {
                     catalogo[idx].descripcion = desc;
                 }
@@ -954,9 +957,9 @@
 
             const nuevoMat = {
                 id: 'MAT-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                codigoEquipo: codEq,
                 codigo: cod,
                 descripcion: desc,
-                origen,
                 fechaAlta: hoy,
                 ultimoUso: hoy
             };
@@ -968,21 +971,19 @@
         function capturarMaterialesDeOrdenEnCatalogo(orden) {
             if (!orden || typeof orden !== 'object') return;
 
-            // Solo equipos que tienen código de material (ej. MAT: 818262; se descartan los "Sin material")
             if (Array.isArray(orden.equipos)) {
                 orden.equipos.forEach(eq => {
                     const codigoMat = String(eq?.material || '').trim();
                     if (eq && eq.tieneMaterial && codigoMat) {
                         registrarMaterialEnCatalogo(
                             codigoMat,
-                            eq.descripcion || eq.codigo || '',
-                            'Captura Boletín'
+                            eq.descripcion || '',
+                            eq.codigo || ''
                         );
                     }
                 });
             }
 
-            // Solo materiales añadidos que tengan código de material
             if (Array.isArray(orden.materialesExtra)) {
                 orden.materialesExtra.forEach(mat => {
                     const codigoMat = String(mat?.codigo || '').trim();
@@ -990,7 +991,7 @@
                         registrarMaterialEnCatalogo(
                             codigoMat,
                             mat.descripcion || '',
-                            'Adjunto Orden/Avería'
+                            mat.codigoEquipo || ''
                         );
                     }
                 });
@@ -1014,27 +1015,38 @@
             dl.innerHTML = catalogo.map(m => {
                 const cod = escapeHtml(m.codigo || '');
                 const desc = escapeHtml(m.descripcion || '');
-                const label = [m.codigo, m.descripcion].filter(Boolean).join(' — ');
+                const label = [m.codigoEquipo, m.codigo, m.descripcion].filter(Boolean).join(' · ');
                 return `<option value="${cod}" label="${escapeHtml(label)}">${desc}</option>`;
             }).join('');
         }
 
-        function autocompletarDescripcionDesdeCatalogo(codigoInput, targetDescInputId) {
+        function autocompletarDescripcionDesdeCatalogo(codigoInput, targetDescInputId, targetEqInputId = null) {
             const cod = String(codigoInput || '').trim().toUpperCase();
             if (!cod) return;
             const catalogo = obtenerCatalogoMateriales();
             const encontrado = catalogo.find(m => String(m.codigo || '').trim().toUpperCase() === cod);
-            if (encontrado && encontrado.descripcion) {
+            if (!encontrado) return;
+
+            if (encontrado.descripcion) {
                 const descEl = document.getElementById(targetDescInputId);
                 if (descEl && !descEl.value.trim()) {
                     descEl.value = encontrado.descripcion;
                 }
             }
+            if (targetEqInputId && encontrado.codigoEquipo) {
+                const eqEl = document.getElementById(targetEqInputId);
+                if (eqEl && !eqEl.value.trim()) {
+                    eqEl.value = encontrado.codigoEquipo;
+                }
+            }
         }
 
         function guardarMaterialCatalogoDesdePanel() {
+            const eqEl = document.getElementById('catMatEquipo');
             const codEl = document.getElementById('catMatCodigo');
             const descEl = document.getElementById('catMatDescripcion');
+
+            const codigoEquipo = (eqEl?.value || '').trim();
             const codigo = (codEl?.value || '').trim();
             const descripcion = (descEl?.value || '').trim();
 
@@ -1043,7 +1055,8 @@
                 return;
             }
 
-            registrarMaterialEnCatalogo(codigo, descripcion, 'Manual Catálogo');
+            registrarMaterialEnCatalogo(codigo, descripcion, codigoEquipo);
+            if (eqEl) eqEl.value = '';
             if (codEl) codEl.value = '';
             if (descEl) descEl.value = '';
             if (!catalogoVisible) {
@@ -1084,22 +1097,21 @@
             const filtro = (document.getElementById('searchCatalogoMat')?.value || '').toLowerCase().trim();
             const filtrados = catalogo.filter(m =>
                 !filtro ||
+                (m.codigoEquipo || '').toLowerCase().includes(filtro) ||
                 (m.codigo || '').toLowerCase().includes(filtro) ||
-                (m.descripcion || '').toLowerCase().includes(filtro) ||
-                (m.origen || '').toLowerCase().includes(filtro)
+                (m.descripcion || '').toLowerCase().includes(filtro)
             );
 
             if (filtrados.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#888; padding:14px;">No hay materiales con código en el catálogo que coincidan.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:#888; padding:14px;">No hay materiales con código en el catálogo que coincidan.</td></tr>`;
                 return;
             }
 
             tbody.innerHTML = filtrados.map(m => `
                 <tr>
+                    <td class="mono-dato"><strong>${escapeHtml(m.codigoEquipo || '-')}</strong></td>
                     <td class="mono-dato"><strong>${escapeHtml(m.codigo || '-')}</strong></td>
                     <td>${escapeHtml(m.descripcion || '-')}</td>
-                    <td><span class="text-small">${escapeHtml(m.origen || '-')}</span></td>
-                    <td class="mono-dato"><span class="text-small">${escapeHtml(m.ultimoUso || m.fechaAlta || '-')}</span></td>
                     <td>
                         <button type="button" class="btn-danger btn-xs" onclick="eliminarMaterialCatalogo('${escapeHtml(m.id)}')">Eliminar</button>
                     </td>
@@ -1144,8 +1156,18 @@
                 db[idx].materialesExtra = [];
             }
 
+            let codigoEquipoCatalogo = '';
+            if (codigo) {
+                const cat = obtenerCatalogoMateriales();
+                const matchCat = cat.find(m => String(m.codigo || '').trim().toUpperCase() === codigo.toUpperCase());
+                if (matchCat && matchCat.codigoEquipo) {
+                    codigoEquipoCatalogo = matchCat.codigoEquipo;
+                }
+            }
+
             const nuevoMaterial = {
                 id: 'MATORD-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                codigoEquipo: codigoEquipoCatalogo,
                 codigo,
                 descripcion,
                 unidades,
@@ -1155,9 +1177,8 @@
             db[idx].materialesExtra.push(nuevoMaterial);
             localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
 
-            // Solo se vuelca a la BD de materiales si tiene código de material
             if (codigo) {
-                registrarMaterialEnCatalogo(codigo, descripcion, 'Adjunto Orden/Avería');
+                registrarMaterialEnCatalogo(codigo, descripcion, codigoEquipoCatalogo);
             }
 
             if (codEl) codEl.value = '';
@@ -1773,7 +1794,7 @@
                     if (Array.isArray(contenido.catalogoMateriales)) {
                         contenido.catalogoMateriales.forEach(m => {
                             if (m && String(m.codigo || '').trim()) {
-                                registrarMaterialEnCatalogo(m.codigo, m.descripcion, m.origen || 'Importación JSON');
+                                registrarMaterialEnCatalogo(m.codigo, m.descripcion, m.codigoEquipo || '');
                             }
                         });
                     }
@@ -2863,7 +2884,6 @@
                 minute: '2-digit'
             });
 
-            // Volcar a la base de datos de materiales solo los que tienen código de material
             capturarMaterialesDeOrdenEnCatalogo(orden);
 
             db.unshift(orden);
