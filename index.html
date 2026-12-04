@@ -3,22 +3,26 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#1e1e2e">
+    <meta name="theme-color" content="#004F9F">
     <link rel="manifest" href="./manifest.json">
     <title>Gestor de Órdenes y Averías — Visor / Telco / Atlas / SAM</title>
     <style>
         :root {
             --alto-celda-compacta: 165px;
-            --bg-app: #11111b;
-            --bg-panel: #1b1b2b;
-            --bg-elevado: #232336;
-            --bg-input: #12121d;
-            --borde: #313244;
-            --borde-fuerte: #45475a;
-            --texto: #e6e6f2;
-            --texto-suave: #a6adc8;
-            --acento: #89b4fa;
-            --exito: #a6e3a1;
+            --moeve-azul: #004F9F;
+            --moeve-azul-oscuro: #002B5C;
+            --moeve-verde: #00A859;
+            --moeve-verde-oscuro: #006B3B;
+            --bg-app: #06283d;
+            --bg-panel: rgba(7, 36, 58, 0.92);
+            --bg-elevado: rgba(10, 49, 74, 0.92);
+            --bg-input: #051c2c;
+            --borde: rgba(0, 168, 89, 0.34);
+            --borde-fuerte: rgba(77, 184, 255, 0.45);
+            --texto: #eef6fc;
+            --texto-suave: #b7d4e8;
+            --acento: #4db8ff;
+            --exito: #38e58d;
             --peligro: #f38ba8;
             --aviso: #f9e2af;
         }
@@ -29,7 +33,11 @@
 
         body {
             font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            background: radial-gradient(circle at top, #181829 0%, var(--bg-app) 65%);
+            background:
+                radial-gradient(circle at 12% 10%, rgba(0, 168, 89, 0.42) 0%, transparent 45%),
+                radial-gradient(circle at 88% 15%, rgba(0, 79, 159, 0.65) 0%, transparent 50%),
+                linear-gradient(135deg, #003b73 0%, #06394c 48%, #044734 100%);
+            background-attachment: fixed;
             color: var(--texto);
             margin: 0;
             padding: 18px;
@@ -50,7 +58,7 @@
             margin: 0;
             font-size: 1.45rem;
             letter-spacing: -0.01em;
-            color: #cdd6f4;
+            color: #f0f9ff;
         }
 
         .subtitulo-app {
@@ -64,14 +72,14 @@
             border-radius: 12px;
             padding: 16px 18px;
             margin-bottom: 16px;
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
         }
 
         .panel h2 {
             margin: 0 0 12px 0;
             font-size: 1.02rem;
             font-weight: 700;
-            color: #b4befe;
+            color: #7dd3fc;
             display: flex;
             align-items: center;
             gap: 8px;
@@ -81,7 +89,7 @@
             width: 100%;
             min-height: 112px;
             background-color: var(--bg-input);
-            color: #cdd6f4;
+            color: #eef6fc;
             border: 1px solid var(--borde-fuerte);
             border-radius: 8px;
             padding: 11px 12px;
@@ -93,7 +101,7 @@
 
         input, select {
             background-color: var(--bg-input);
-            color: #cdd6f4;
+            color: #eef6fc;
             border: 1px solid var(--borde-fuerte);
             border-radius: 7px;
             padding: 8px 10px;
@@ -104,7 +112,7 @@
         textarea:focus, input:focus, select:focus {
             outline: none;
             border-color: var(--acento);
-            box-shadow: 0 0 0 2px rgba(137, 180, 250, 0.18);
+            box-shadow: 0 0 0 2px rgba(77, 184, 255, 0.22);
         }
 
         .acciones-barra {
@@ -147,9 +155,9 @@
         }
 
         button {
-            background-color: var(--acento);
-            color: #11111b;
-            border: 1px solid transparent;
+            background-color: var(--moeve-azul);
+            color: #ffffff;
+            border: 1px solid rgba(125, 211, 252, 0.35);
             border-radius: 7px;
             padding: 8px 14px;
             font-weight: 600;
@@ -164,7 +172,7 @@
         }
 
         button:hover {
-            filter: brightness(1.06);
+            filter: brightness(1.08);
         }
 
         button:active {
@@ -172,34 +180,35 @@
         }
 
         button:focus-visible {
-            outline: 2px solid #cdd6f4;
+            outline: 2px solid #ffffff;
             outline-offset: 2px;
         }
 
         .btn-secondary {
-            background-color: #2a2b3d;
-            color: #cdd6f4;
+            background-color: rgba(12, 58, 86, 0.95);
+            color: #e0f2fe;
             border-color: var(--borde-fuerte);
         }
 
         .btn-secondary:hover {
-            background-color: #35374d;
+            background-color: rgba(18, 78, 114, 0.95);
         }
 
         .btn-danger {
-            background-color: rgba(243, 139, 168, 0.16);
-            color: #f38ba8;
-            border-color: rgba(243, 139, 168, 0.45);
+            background-color: rgba(243, 139, 168, 0.18);
+            color: #fda4af;
+            border-color: rgba(243, 139, 168, 0.5);
         }
 
         .btn-danger:hover {
             background-color: #f38ba8;
-            color: #11111b;
+            color: #061826;
         }
 
         .btn-success {
-            background-color: var(--exito);
-            color: #11111b;
+            background-color: var(--moeve-verde);
+            color: #ffffff;
+            border-color: rgba(110, 231, 183, 0.4);
         }
 
         .btn-sm {
@@ -303,7 +312,7 @@
             background-color: var(--bg-panel);
             border: 1px solid var(--borde);
             border-radius: 12px;
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
         }
 
         table {
@@ -326,8 +335,8 @@
         }
 
         th {
-            background-color: #161624;
-            color: #bac2de;
+            background-color: #042238;
+            color: #bae6fd;
             font-weight: 700;
             font-size: 0.8rem;
             text-transform: uppercase;
@@ -344,7 +353,7 @@
         }
 
         tr.fila-orden:hover {
-            background-color: rgba(137, 180, 250, 0.06);
+            background-color: rgba(0, 168, 89, 0.12);
         }
 
         .celda-compacta {
@@ -363,10 +372,10 @@
             margin-bottom: 5px;
         }
 
-        .badge-visor { background-color: #cba6f7; color: #11111b; }
-        .badge-telco { background-color: #89dceb; color: #11111b; }
-        .badge-atlas { background-color: #fab387; color: #11111b; }
-        .badge-sam   { background-color: #f38ba8; color: #11111b; }
+        .badge-visor { background-color: #38bdf8; color: #051c2c; }
+        .badge-telco { background-color: #34d399; color: #052218; }
+        .badge-atlas { background-color: #fbbf24; color: #1e1603; }
+        .badge-sam   { background-color: #f472b6; color: #260717; }
 
         .text-small {
             font-size: 0.78rem;
@@ -380,9 +389,9 @@
 
         .mat-tag {
             display: inline-block;
-            background-color: rgba(166, 227, 161, 0.15);
-            color: var(--exito);
-            border: 1px solid rgba(166, 227, 161, 0.35);
+            background-color: rgba(0, 168, 89, 0.22);
+            color: #6ee7b7;
+            border: 1px solid rgba(52, 211, 153, 0.45);
             border-radius: 5px;
             padding: 2px 6px;
             font-size: 0.74rem;
@@ -531,7 +540,7 @@
             display: none;
             position: fixed;
             inset: 0;
-            background-color: rgba(0, 0, 0, 0.74);
+            background-color: rgba(2, 18, 30, 0.78);
             backdrop-filter: blur(2px);
             z-index: 1000;
             padding: 20px;
@@ -545,11 +554,11 @@
         .modal-caja {
             max-width: 1050px;
             margin: 20px auto;
-            background-color: var(--bg-panel);
+            background: linear-gradient(160deg, #062b45 0%, #053634 100%);
             border: 1px solid var(--borde-fuerte);
             border-radius: 14px;
             padding: 20px;
-            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
         }
 
         .modal-cabecera {
@@ -566,7 +575,7 @@
         .modal-cabecera h2 {
             margin: 0;
             font-size: 1.12rem;
-            color: #cdd6f4;
+            color: #f0f9ff;
         }
 
         .modal-botones {
@@ -620,7 +629,7 @@
             white-space: pre-wrap;
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
             font-size: 0.78rem;
-            color: #bac2de;
+            color: #bae6fd;
         }
 
         @media (max-width: 768px) {
@@ -1557,15 +1566,15 @@
                     </tr>
                 `;
             }).join('') + `
-                <tr style="background:#11111b;">
+                <tr style="background:#041c2e;">
                     <td colspan="4" style="text-align:right;"><strong>TOTAL AVERÍAS:</strong></td>
                     <td class="mono-dato"><strong>${totales.totalAverias.toFixed(3)}</strong></td>
                 </tr>
-                <tr style="background:#11111b;">
+                <tr style="background:#041c2e;">
                     <td colspan="4" style="text-align:right;"><strong>TOTAL ALTAS:</strong></td>
                     <td class="mono-dato"><strong>${totales.totalAltas.toFixed(3)}</strong></td>
                 </tr>
-                <tr style="background:#14141f;">
+                <tr style="background:#032620;">
                     <td colspan="4" style="text-align:right;"><strong>TOTAL GENERAL:</strong></td>
                     <td class="mono-dato"><strong>${totales.totalGeneral.toFixed(3)}</strong></td>
                 </tr>
@@ -3042,7 +3051,7 @@
 
                     const estadoSamHtml = `
                         <div class="text-small"><strong>SSD:</strong> <span class="mono-dato">${escapeHtml(s.ssd || '-')}</span></div>
-                        <div class="text-small" style="color:#89b4fa; margin-top:4px;"><strong>Area:</strong> ${escapeHtml(s.areaPlanta || '-')}</div>
+                        <div class="text-small" style="color:#7dd3fc; margin-top:4px;"><strong>Area:</strong> ${escapeHtml(s.areaPlanta || '-')}</div>
                     `;
 
                     celdasHtml = `
@@ -3089,7 +3098,7 @@
 
                     const estadoNotasHtml = `
                         <div class="text-small"><strong>T. Orden:</strong> ${escapeHtml(a.tipoOrden || '-')} · <strong>Estado:</strong> ${escapeHtml(a.estadoOrden || '-')}</div>
-                        <div class="text-small" style="color:#89b4fa; margin-top:4px;"><strong>Obs. Orden:</strong> ${escapeHtml(a.obsOrden || '-')}</div>
+                        <div class="text-small" style="color:#7dd3fc; margin-top:4px;"><strong>Obs. Orden:</strong> ${escapeHtml(a.obsOrden || '-')}</div>
                         ${(a.datosNotas && a.datosNotas.length) ? `<div class="text-small mono-dato" style="margin-top:4px;">${escapeHtml(a.datosNotas.slice(0, 2).join(' | '))}</div>` : ''}
                     `;
 
@@ -3164,7 +3173,7 @@
                             <span class="text-small"><strong>CO:</strong> ${escapeHtml(t.coCorto || '-')}</span><br>
                             <span class="text-small"><strong>Central:</strong> ${escapeHtml(t.central || '-')} (${escapeHtml(t.centralNombre || '-')})</span><br>
                             <span class="text-small"><strong>Dir:</strong> ${escapeHtml(t.domicilio || '-')} (${escapeHtml(t.poblacion || '-')})</span><br>
-                            <span class="text-small" style="color:#89b4fa;"><strong>CO Desc:</strong> ${escapeHtml(t.descripcionCO || '-')}</span>
+                            <span class="text-small" style="color:#7dd3fc;"><strong>CO Desc:</strong> ${escapeHtml(t.descripcionCO || '-')}</span>
                         </div></td>
                         <td><div class="celda-compacta">${itemsHtml}${rfsHtml}${matExtraCeldaHtml}</div></td>
                         <td class="col-claves">${clavesTelcoHtml}</td>
@@ -3212,7 +3221,7 @@
                             ${admVisorHtml}
                             <span class="text-small"><strong>Tel:</strong> ${escapeHtml(orden.cliente.telefono || '-')} | <strong>Contacto:</strong> ${escapeHtml(orden.cliente.telefonoContacto || '-')}</span><br>
                             <span class="text-small"><strong>Dir:</strong> ${escapeHtml(orden.cliente.direccion || '-')}</span><br>
-                            <span class="text-small" style="color:#89b4fa;"><strong>Obs:</strong> ${escapeHtml(orden.cliente.observaciones || '-')}</span>
+                            <span class="text-small" style="color:#7dd3fc;"><strong>Obs:</strong> ${escapeHtml(orden.cliente.observaciones || '-')}</span>
                         </div></td>
                         <td><div class="celda-compacta">${equiposHtml}${matExtraCeldaHtml}</div></td>
                         <td class="col-claves">${clavesHtml}</td>
@@ -3535,7 +3544,7 @@
                     `Orden Visor ${orden.cliente.orden || ''} — ${orden.cliente.nombre || 'Cliente'}`;
 
                 const equiposFilas = (orden.equipos || []).map(eq => `
-                    <tr style="${eq.tieneMaterial ? 'background: rgba(166, 227, 161, 0.08);' : ''}">
+                    <tr style="${eq.tieneMaterial ? 'background: rgba(0, 168, 89, 0.14);' : ''}">
                         <td>${escapeHtml(eq.op)}</td>
                         <td><strong>${escapeHtml(eq.codigo)}</strong></td>
                         <td>${escapeHtml(eq.descripcion)}</td>
