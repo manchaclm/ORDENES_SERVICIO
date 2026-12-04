@@ -751,10 +751,10 @@
     </section>
 
     <section class="panel">
-        <h2>Base de Datos / Catálogo de Materiales</h2>
+        <h2>Base de Datos / Catálogo de Materiales (Solo con Código de Material)</h2>
         <div class="catalogo-form-grid">
-            <input type="text" id="catMatCodigo" class="mono-dato" placeholder="Código material (ej. 5001234)">
-            <input type="text" id="catMatDescripcion" placeholder="Descripción del material (ej. ONT WiFi 6 / Latiguillo SC/APC)">
+            <input type="text" id="catMatCodigo" class="mono-dato" placeholder="Código material (obligatorio, ej. 818262)">
+            <input type="text" id="catMatDescripcion" placeholder="Descripción del material (ej. RCATASF3-[SFP Monofibra 1000Base-BX20D])">
             <button type="button" class="btn-success btn-sm" onclick="guardarMaterialCatalogoDesdePanel()">Guardar en Catálogo</button>
         </div>
         <div class="acciones-barra">
@@ -762,13 +762,13 @@
                 <button type="button" class="btn-secondary btn-sm" id="btnToggleCatalogo" onclick="toggleTablaCatalogo()">Ver Catálogo de Materiales (0)</button>
                 <input type="text" id="searchCatalogoMat" placeholder="Filtrar catálogo por código o descripción..." oninput="renderizarCatalogoMateriales()" style="min-width: 240px;">
             </div>
-            <span class="text-small" id="resumenCatalogoInfo">Los materiales capturados y añadidos se guardan aquí automáticamente.</span>
+            <span class="text-small" id="resumenCatalogoInfo">Solo se vuelcan registros con código de material (capturados o añadidos).</span>
         </div>
         <div id="contenedorTablaCatalogo" class="catalogo-tabla-wrapper">
             <table>
                 <thead>
                     <tr>
-                        <th>Código</th>
+                        <th>Código Material</th>
                         <th>Descripción</th>
                         <th>Origen</th>
                         <th>Último Uso</th>
@@ -910,49 +910,42 @@
 
         /* =========================================================
            GESTIÓN DE BASE DE DATOS MAESTRA DE MATERIALES
+           (SOLO REGISTROS CON CÓDIGO DE MATERIAL)
            ========================================================= */
 
         function obtenerCatalogoMateriales() {
             try {
                 const lista = JSON.parse(localStorage.getItem(MATERIALES_STORAGE_KEY) || '[]');
-                return Array.isArray(lista) ? lista : [];
+                if (!Array.isArray(lista)) return [];
+                return lista.filter(m => m && String(m.codigo || '').trim() !== '');
             } catch (e) {
                 return [];
             }
         }
 
         function guardarCatalogoMateriales(lista) {
-            localStorage.setItem(MATERIALES_STORAGE_KEY, JSON.stringify(lista || []));
+            const limpios = (Array.isArray(lista) ? lista : [])
+                .filter(m => m && String(m.codigo || '').trim() !== '');
+            localStorage.setItem(MATERIALES_STORAGE_KEY, JSON.stringify(limpios));
             actualizarDatalistCatalogo();
             renderizarCatalogoMateriales();
-        }
-
-        function normalizarClaveMaterial(codigo, descripcion) {
-            const c = String(codigo || '').trim().toUpperCase();
-            const d = String(descripcion || '').trim().toUpperCase();
-            return `${c}||${d}`;
         }
 
         function registrarMaterialEnCatalogo(codigo, descripcion, origen = 'Manual') {
             const cod = String(codigo || '').trim();
             const desc = String(descripcion || '').trim();
-            if (!cod && !desc) return null;
+            // Regla estricta: solo los que tienen código de material entran en la BD de materiales
+            if (!cod) return null;
 
             const catalogo = obtenerCatalogoMateriales();
             const hoy = obtenerFechaCapturaIso();
-            const claveNueva = normalizarClaveMaterial(cod, desc);
+            const codNorm = cod.toUpperCase();
 
-            let idx = catalogo.findIndex(m => normalizarClaveMaterial(m.codigo, m.descripcion) === claveNueva);
-            if (idx === -1 && cod) {
-                idx = catalogo.findIndex(m => String(m.codigo || '').trim().toUpperCase() === cod.toUpperCase());
-            }
+            const idx = catalogo.findIndex(m => String(m.codigo || '').trim().toUpperCase() === codNorm);
 
             if (idx !== -1) {
-                if (desc && (!catalogo[idx].descripcion || catalogo[idx].descripcion.length < desc.length)) {
+                if (desc && (!catalogo[idx].descripcion || desc.length > catalogo[idx].descripcion.length)) {
                     catalogo[idx].descripcion = desc;
-                }
-                if (cod && !catalogo[idx].codigo) {
-                    catalogo[idx].codigo = cod;
                 }
                 catalogo[idx].ultimoUso = hoy;
                 guardarCatalogoMateriales(catalogo);
@@ -975,26 +968,43 @@
         function capturarMaterialesDeOrdenEnCatalogo(orden) {
             if (!orden || typeof orden !== 'object') return;
 
+            // Solo equipos que tienen código de material (ej. MAT: 818262; se descartan los "Sin material")
             if (Array.isArray(orden.equipos)) {
                 orden.equipos.forEach(eq => {
-                    if (eq.tieneMaterial && eq.material) {
-                        registrarMaterialEnCatalogo(eq.material, eq.descripcion || eq.codigo || '', 'Captura Boletín');
-                    } else if (eq.codigo || eq.descripcion) {
-                        registrarMaterialEnCatalogo(eq.codigo || '', eq.descripcion || '', 'Equipo Boletín');
+                    const codigoMat = String(eq?.material || '').trim();
+                    if (eq && eq.tieneMaterial && codigoMat) {
+                        registrarMaterialEnCatalogo(
+                            codigoMat,
+                            eq.descripcion || eq.codigo || '',
+                            'Captura Boletín'
+                        );
                     }
                 });
             }
 
+            // Solo materiales añadidos que tengan código de material
             if (Array.isArray(orden.materialesExtra)) {
                 orden.materialesExtra.forEach(mat => {
-                    registrarMaterialEnCatalogo(mat.codigo, mat.descripcion, 'Adjunto Orden/Avería');
+                    const codigoMat = String(mat?.codigo || '').trim();
+                    if (codigoMat) {
+                        registrarMaterialEnCatalogo(
+                            codigoMat,
+                            mat.descripcion || '',
+                            'Adjunto Orden/Avería'
+                        );
+                    }
                 });
             }
         }
 
         function sincronizarCatalogoDesdeOrdenesExistentes() {
+            const existente = obtenerCatalogoMateriales();
+            localStorage.setItem(MATERIALES_STORAGE_KEY, JSON.stringify(existente));
+
             const db = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
             db.forEach(orden => capturarMaterialesDeOrdenEnCatalogo(orden));
+            actualizarDatalistCatalogo();
+            renderizarCatalogoMateriales();
         }
 
         function actualizarDatalistCatalogo() {
@@ -1028,8 +1038,8 @@
             const codigo = (codEl?.value || '').trim();
             const descripcion = (descEl?.value || '').trim();
 
-            if (!codigo && !descripcion) {
-                alert('Introduce al menos el código o la descripción del material.');
+            if (!codigo) {
+                alert('El código de material es obligatorio para volcarlo a la base de datos de materiales.');
                 return;
             }
 
@@ -1080,7 +1090,7 @@
             );
 
             if (filtrados.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#888; padding:14px;">No hay materiales en el catálogo que coincidan.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#888; padding:14px;">No hay materiales con código en el catálogo que coincidan.</td></tr>`;
                 return;
             }
 
@@ -1145,8 +1155,10 @@
             db[idx].materialesExtra.push(nuevoMaterial);
             localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
 
-            // Guardar automáticamente en la base de datos maestra de materiales
-            registrarMaterialEnCatalogo(codigo, descripcion, 'Adjunto Orden/Avería');
+            // Solo se vuelca a la BD de materiales si tiene código de material
+            if (codigo) {
+                registrarMaterialEnCatalogo(codigo, descripcion, 'Adjunto Orden/Avería');
+            }
 
             if (codEl) codEl.value = '';
             if (descEl) descEl.value = '';
@@ -1760,7 +1772,7 @@
 
                     if (Array.isArray(contenido.catalogoMateriales)) {
                         contenido.catalogoMateriales.forEach(m => {
-                            if (m && (m.codigo || m.descripcion)) {
+                            if (m && String(m.codigo || '').trim()) {
                                 registrarMaterialEnCatalogo(m.codigo, m.descripcion, m.origen || 'Importación JSON');
                             }
                         });
@@ -2683,13 +2695,15 @@
                 }
 
                 if (codigoEquipo) {
+                    const matLimpio = String(material || '').replace(/^MAT\s*:\s*/i, '').trim();
+                    const tieneMat = Boolean(matLimpio && !/^sin\s+material$/i.test(matLimpio));
                     equipos.push({
                         op,
                         codigo: codigoEquipo,
                         descripcion,
                         unidades,
-                        material,
-                        tieneMaterial: Boolean(material && material.trim() !== '')
+                        material: tieneMat ? matLimpio : '',
+                        tieneMaterial: tieneMat
                     });
                 }
             }
@@ -2849,7 +2863,7 @@
                 minute: '2-digit'
             });
 
-            // Registrar automáticamente los materiales/equipos detectados en el catálogo maestro
+            // Volcar a la base de datos de materiales solo los que tienen código de material
             capturarMaterialesDeOrdenEnCatalogo(orden);
 
             db.unshift(orden);
