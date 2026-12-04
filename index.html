@@ -208,6 +208,12 @@
             border-radius: 6px;
         }
 
+        .btn-xs {
+            padding: 3px 7px;
+            font-size: 0.72rem;
+            border-radius: 5px;
+        }
+
         .filtros-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
@@ -307,8 +313,9 @@
             font-size: 0.85rem;
         }
 
-        .informe-puntos-wrapper table {
-            min-width: 620px;
+        .informe-puntos-wrapper table,
+        .catalogo-tabla-wrapper table {
+            min-width: 580px;
         }
 
         th, td {
@@ -382,6 +389,18 @@
             font-weight: 600;
         }
 
+        .mat-extra-tag {
+            display: inline-block;
+            background-color: rgba(249, 226, 175, 0.14);
+            color: var(--aviso);
+            border: 1px solid rgba(249, 226, 175, 0.38);
+            border-radius: 5px;
+            padding: 2px 6px;
+            font-size: 0.73rem;
+            font-weight: 600;
+            margin-top: 2px;
+        }
+
         .eq-con-material {
             margin-bottom: 6px;
             padding-bottom: 4px;
@@ -390,6 +409,62 @@
 
         .eq-sin-material, .item-sam, .item-atlas, .item-telco {
             margin-bottom: 5px;
+        }
+
+        .mat-extra-box-celda {
+            margin-top: 6px;
+            padding-top: 5px;
+            border-top: 1px dashed var(--borde-fuerte);
+        }
+
+        .mat-extra-form-inline {
+            display: none;
+            margin-top: 6px;
+            padding: 6px;
+            background-color: var(--bg-elevado);
+            border: 1px solid var(--borde-fuerte);
+            border-radius: 6px;
+        }
+
+        .mat-extra-form-inline.visible {
+            display: block;
+        }
+
+        .mat-extra-form-inline input {
+            width: 100%;
+            padding: 4px 6px;
+            font-size: 0.76rem;
+            margin-bottom: 4px;
+        }
+
+        .mat-form-grid-modal {
+            display: grid;
+            grid-template-columns: minmax(130px, 1fr) minmax(220px, 2fr) 85px auto;
+            gap: 8px;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .catalogo-form-grid {
+            display: grid;
+            grid-template-columns: minmax(140px, 1fr) minmax(240px, 2.5fr) auto;
+            gap: 8px;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .catalogo-tabla-wrapper {
+            display: none;
+            margin-top: 10px;
+            max-height: 270px;
+            overflow: auto;
+            background-color: var(--bg-elevado);
+            border: 1px solid var(--borde);
+            border-radius: 9px;
+        }
+
+        .catalogo-tabla-wrapper.visible {
+            display: block;
         }
 
         .col-claves {
@@ -575,6 +650,10 @@
                 width: 100%;
                 padding: 9px 10px;
             }
+            .mat-form-grid-modal,
+            .catalogo-form-grid {
+                grid-template-columns: 1fr;
+            }
         }
 
         @media print {
@@ -631,11 +710,13 @@
             .text-small,
             .mono-dato,
             .mat-tag,
+            .mat-extra-tag,
             td, th, p, div {
                 color: #111111 !important;
             }
 
-            .mat-tag {
+            .mat-tag,
+            .mat-extra-tag {
                 background: #f0f0f0 !important;
                 border-color: #999999 !important;
             }
@@ -643,6 +724,8 @@
     </style>
 </head>
 <body>
+    <datalist id="datalistCatalogoMateriales"></datalist>
+
     <header class="app-cabecera">
         <h1>Registros Almacenados</h1>
         <span class="subtitulo-app">Visor · Telco · Atlas · SAM</span>
@@ -668,6 +751,36 @@
     </section>
 
     <section class="panel">
+        <h2>Base de Datos / Catálogo de Materiales</h2>
+        <div class="catalogo-form-grid">
+            <input type="text" id="catMatCodigo" class="mono-dato" placeholder="Código material (ej. 5001234)">
+            <input type="text" id="catMatDescripcion" placeholder="Descripción del material (ej. ONT WiFi 6 / Latiguillo SC/APC)">
+            <button type="button" class="btn-success btn-sm" onclick="guardarMaterialCatalogoDesdePanel()">Guardar en Catálogo</button>
+        </div>
+        <div class="acciones-barra">
+            <div class="grupo-botones">
+                <button type="button" class="btn-secondary btn-sm" id="btnToggleCatalogo" onclick="toggleTablaCatalogo()">Ver Catálogo de Materiales (0)</button>
+                <input type="text" id="searchCatalogoMat" placeholder="Filtrar catálogo por código o descripción..." oninput="renderizarCatalogoMateriales()" style="min-width: 240px;">
+            </div>
+            <span class="text-small" id="resumenCatalogoInfo">Los materiales capturados y añadidos se guardan aquí automáticamente.</span>
+        </div>
+        <div id="contenedorTablaCatalogo" class="catalogo-tabla-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Código</th>
+                        <th>Descripción</th>
+                        <th>Origen</th>
+                        <th>Último Uso</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="tbodyCatalogoMateriales"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="panel">
         <h2>Buscar y Filtrar</h2>
         <div class="filtros-grid">
             <select id="searchTipo" onchange="filtrarOrdenes()">
@@ -679,7 +792,7 @@
             </select>
             <input type="text" id="searchCliente" placeholder="Cliente, teléfono, NIF..." oninput="filtrarOrdenes()">
             <input type="text" id="searchOrden" placeholder="Orden, avería, WO, N° Admtvo, central..." oninput="filtrarOrdenes()">
-            <input type="text" id="searchDato" placeholder="Equipo, clave, CTO, nota..." oninput="filtrarOrdenes()">
+            <input type="text" id="searchDato" placeholder="Equipo, material, clave, CTO, nota..." oninput="filtrarOrdenes()">
             <input type="date" id="searchFecha" onchange="filtrarOrdenes()">
         </div>
         <div class="acciones-barra">
@@ -750,7 +863,7 @@
                 <tr>
                     <th>Tipo / Fecha</th>
                     <th>Cliente / Identificador / Domicilio</th>
-                    <th>Diagnóstico / Equipos / Ítems</th>
+                    <th>Diagnóstico / Equipos / Materiales</th>
                     <th>Claves / Datos Técnicos</th>
                     <th>Estado / Contacto / Interés</th>
                     <th>Notas de Actuación</th>
@@ -774,18 +887,392 @@
 
     <script>
         const STORAGE_KEY = 'db_ordenes_visor_v1';
+        const MATERIALES_STORAGE_KEY = 'db_catalogo_materiales_v1';
         let ordenActualModalId = null;
         let busquedaPuntosActiva = false;
+        let catalogoVisible = false;
 
         if (!localStorage.getItem(STORAGE_KEY)) {
             localStorage.setItem(STORAGE_KEY, JSON.stringify([]));
         }
+        if (!localStorage.getItem(MATERIALES_STORAGE_KEY)) {
+            localStorage.setItem(MATERIALES_STORAGE_KEY, JSON.stringify([]));
+        }
 
         window.onload = function () {
             normalizarRegistrosExistentes();
+            sincronizarCatalogoDesdeOrdenesExistentes();
+            actualizarDatalistCatalogo();
+            renderizarCatalogoMateriales();
             listarOrdenes();
             refrescarTotalesPuntos();
         };
+
+        /* =========================================================
+           GESTIÓN DE BASE DE DATOS MAESTRA DE MATERIALES
+           ========================================================= */
+
+        function obtenerCatalogoMateriales() {
+            try {
+                const lista = JSON.parse(localStorage.getItem(MATERIALES_STORAGE_KEY) || '[]');
+                return Array.isArray(lista) ? lista : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function guardarCatalogoMateriales(lista) {
+            localStorage.setItem(MATERIALES_STORAGE_KEY, JSON.stringify(lista || []));
+            actualizarDatalistCatalogo();
+            renderizarCatalogoMateriales();
+        }
+
+        function normalizarClaveMaterial(codigo, descripcion) {
+            const c = String(codigo || '').trim().toUpperCase();
+            const d = String(descripcion || '').trim().toUpperCase();
+            return `${c}||${d}`;
+        }
+
+        function registrarMaterialEnCatalogo(codigo, descripcion, origen = 'Manual') {
+            const cod = String(codigo || '').trim();
+            const desc = String(descripcion || '').trim();
+            if (!cod && !desc) return null;
+
+            const catalogo = obtenerCatalogoMateriales();
+            const hoy = obtenerFechaCapturaIso();
+            const claveNueva = normalizarClaveMaterial(cod, desc);
+
+            let idx = catalogo.findIndex(m => normalizarClaveMaterial(m.codigo, m.descripcion) === claveNueva);
+            if (idx === -1 && cod) {
+                idx = catalogo.findIndex(m => String(m.codigo || '').trim().toUpperCase() === cod.toUpperCase());
+            }
+
+            if (idx !== -1) {
+                if (desc && (!catalogo[idx].descripcion || catalogo[idx].descripcion.length < desc.length)) {
+                    catalogo[idx].descripcion = desc;
+                }
+                if (cod && !catalogo[idx].codigo) {
+                    catalogo[idx].codigo = cod;
+                }
+                catalogo[idx].ultimoUso = hoy;
+                guardarCatalogoMateriales(catalogo);
+                return catalogo[idx];
+            }
+
+            const nuevoMat = {
+                id: 'MAT-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                codigo: cod,
+                descripcion: desc,
+                origen,
+                fechaAlta: hoy,
+                ultimoUso: hoy
+            };
+            catalogo.unshift(nuevoMat);
+            guardarCatalogoMateriales(catalogo);
+            return nuevoMat;
+        }
+
+        function capturarMaterialesDeOrdenEnCatalogo(orden) {
+            if (!orden || typeof orden !== 'object') return;
+
+            if (Array.isArray(orden.equipos)) {
+                orden.equipos.forEach(eq => {
+                    if (eq.tieneMaterial && eq.material) {
+                        registrarMaterialEnCatalogo(eq.material, eq.descripcion || eq.codigo || '', 'Captura Boletín');
+                    } else if (eq.codigo || eq.descripcion) {
+                        registrarMaterialEnCatalogo(eq.codigo || '', eq.descripcion || '', 'Equipo Boletín');
+                    }
+                });
+            }
+
+            if (Array.isArray(orden.materialesExtra)) {
+                orden.materialesExtra.forEach(mat => {
+                    registrarMaterialEnCatalogo(mat.codigo, mat.descripcion, 'Adjunto Orden/Avería');
+                });
+            }
+        }
+
+        function sincronizarCatalogoDesdeOrdenesExistentes() {
+            const db = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+            db.forEach(orden => capturarMaterialesDeOrdenEnCatalogo(orden));
+        }
+
+        function actualizarDatalistCatalogo() {
+            const dl = document.getElementById('datalistCatalogoMateriales');
+            if (!dl) return;
+            const catalogo = obtenerCatalogoMateriales();
+            dl.innerHTML = catalogo.map(m => {
+                const cod = escapeHtml(m.codigo || '');
+                const desc = escapeHtml(m.descripcion || '');
+                const label = [m.codigo, m.descripcion].filter(Boolean).join(' — ');
+                return `<option value="${cod}" label="${escapeHtml(label)}">${desc}</option>`;
+            }).join('');
+        }
+
+        function autocompletarDescripcionDesdeCatalogo(codigoInput, targetDescInputId) {
+            const cod = String(codigoInput || '').trim().toUpperCase();
+            if (!cod) return;
+            const catalogo = obtenerCatalogoMateriales();
+            const encontrado = catalogo.find(m => String(m.codigo || '').trim().toUpperCase() === cod);
+            if (encontrado && encontrado.descripcion) {
+                const descEl = document.getElementById(targetDescInputId);
+                if (descEl && !descEl.value.trim()) {
+                    descEl.value = encontrado.descripcion;
+                }
+            }
+        }
+
+        function guardarMaterialCatalogoDesdePanel() {
+            const codEl = document.getElementById('catMatCodigo');
+            const descEl = document.getElementById('catMatDescripcion');
+            const codigo = (codEl?.value || '').trim();
+            const descripcion = (descEl?.value || '').trim();
+
+            if (!codigo && !descripcion) {
+                alert('Introduce al menos el código o la descripción del material.');
+                return;
+            }
+
+            registrarMaterialEnCatalogo(codigo, descripcion, 'Manual Catálogo');
+            if (codEl) codEl.value = '';
+            if (descEl) descEl.value = '';
+            if (!catalogoVisible) {
+                toggleTablaCatalogo(true);
+            }
+        }
+
+        function eliminarMaterialCatalogo(id) {
+            const catalogo = obtenerCatalogoMateriales();
+            const mat = catalogo.find(m => m.id === id);
+            if (!mat) return;
+            if (!confirm(`¿Eliminar "${mat.codigo || ''} ${mat.descripcion || ''}" del catálogo de materiales?`)) return;
+            const actualizado = catalogo.filter(m => m.id !== id);
+            guardarCatalogoMateriales(actualizado);
+        }
+
+        function toggleTablaCatalogo(forzarEstado = null) {
+            catalogoVisible = forzarEstado !== null ? forzarEstado : !catalogoVisible;
+            const cont = document.getElementById('contenedorTablaCatalogo');
+            if (cont) {
+                cont.classList.toggle('visible', catalogoVisible);
+            }
+            renderizarCatalogoMateriales();
+        }
+
+        function renderizarCatalogoMateriales() {
+            const catalogo = obtenerCatalogoMateriales();
+            const btn = document.getElementById('btnToggleCatalogo');
+            if (btn) {
+                btn.textContent = catalogoVisible
+                    ? `Ocultar Catálogo de Materiales (${catalogo.length})`
+                    : `Ver Catálogo de Materiales (${catalogo.length})`;
+            }
+
+            const tbody = document.getElementById('tbodyCatalogoMateriales');
+            if (!tbody) return;
+
+            const filtro = (document.getElementById('searchCatalogoMat')?.value || '').toLowerCase().trim();
+            const filtrados = catalogo.filter(m =>
+                !filtro ||
+                (m.codigo || '').toLowerCase().includes(filtro) ||
+                (m.descripcion || '').toLowerCase().includes(filtro) ||
+                (m.origen || '').toLowerCase().includes(filtro)
+            );
+
+            if (filtrados.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#888; padding:14px;">No hay materiales en el catálogo que coincidan.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtrados.map(m => `
+                <tr>
+                    <td class="mono-dato"><strong>${escapeHtml(m.codigo || '-')}</strong></td>
+                    <td>${escapeHtml(m.descripcion || '-')}</td>
+                    <td><span class="text-small">${escapeHtml(m.origen || '-')}</span></td>
+                    <td class="mono-dato"><span class="text-small">${escapeHtml(m.ultimoUso || m.fechaAlta || '-')}</span></td>
+                    <td>
+                        <button type="button" class="btn-danger btn-xs" onclick="eliminarMaterialCatalogo('${escapeHtml(m.id)}')">Eliminar</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        /* =========================================================
+           MATERIALES ADJUNTOS EN ÓRDENES Y AVERÍAS
+           ========================================================= */
+
+        function toggleFormMaterialCelda(id, event = null) {
+            if (event) event.stopPropagation();
+            const form = document.getElementById(`mat-form-celda-${id}`);
+            if (form) {
+                form.classList.toggle('visible');
+            }
+        }
+
+        function agregarMaterialAOrden(id, origen = 'modal', event = null) {
+            if (event) event.stopPropagation();
+
+            const prefix = origen === 'celda' ? `mat-celda` : `mat-modal`;
+            const codEl = document.getElementById(`${prefix}-cod-${id}`);
+            const descEl = document.getElementById(`${prefix}-desc-${id}`);
+            const udEl = document.getElementById(`${prefix}-ud-${id}`);
+
+            const codigo = (codEl?.value || '').trim();
+            const descripcion = (descEl?.value || '').trim();
+            const unidades = (udEl?.value || '1').trim() || '1';
+
+            if (!codigo && !descripcion) {
+                alert('Introduce el código o la descripción del material a añadir.');
+                return;
+            }
+
+            const db = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+            const idx = db.findIndex(o => o.id === id);
+            if (idx === -1) return;
+
+            if (!Array.isArray(db[idx].materialesExtra)) {
+                db[idx].materialesExtra = [];
+            }
+
+            const nuevoMaterial = {
+                id: 'MATORD-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                codigo,
+                descripcion,
+                unidades,
+                fechaAgregado: obtenerFechaCapturaIso()
+            };
+
+            db[idx].materialesExtra.push(nuevoMaterial);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+
+            // Guardar automáticamente en la base de datos maestra de materiales
+            registrarMaterialEnCatalogo(codigo, descripcion, 'Adjunto Orden/Avería');
+
+            if (codEl) codEl.value = '';
+            if (descEl) descEl.value = '';
+            if (udEl) udEl.value = '1';
+
+            filtrarOrdenes();
+            if (origen === 'modal' || ordenActualModalId === id) {
+                abrirModalOrden(id);
+            }
+        }
+
+        function eliminarMaterialDeOrden(ordenId, materialId, event = null) {
+            if (event) event.stopPropagation();
+            const db = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+            const idx = db.findIndex(o => o.id === ordenId);
+            if (idx === -1 || !Array.isArray(db[idx].materialesExtra)) return;
+
+            db[idx].materialesExtra = db[idx].materialesExtra.filter(m => m.id !== materialId);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+
+            filtrarOrdenes();
+            if (ordenActualModalId === ordenId) {
+                abrirModalOrden(ordenId);
+            }
+        }
+
+        function renderMaterialesExtraCelda(orden) {
+            const extras = Array.isArray(orden.materialesExtra) ? orden.materialesExtra : [];
+            const idEsc = escapeHtml(orden.id);
+
+            const listaHtml = extras.map(m => `
+                <div style="margin-bottom:4px;">
+                    <span class="mat-extra-tag">+ ${escapeHtml(m.codigo || 'S/C')}${m.descripcion ? ` · ${escapeHtml(m.descripcion)}` : ''} (x${escapeHtml(m.unidades || '1')})</span>
+                </div>
+            `).join('');
+
+            return `
+                <div class="mat-extra-box-celda" onclick="event.stopPropagation()">
+                    ${listaHtml}
+                    <button type="button" class="btn-secondary btn-xs no-imprimir" onclick="toggleFormMaterialCelda('${idEsc}', event)">+ Añadir Material</button>
+                    <div id="mat-form-celda-${idEsc}" class="mat-extra-form-inline">
+                        <input
+                            type="text"
+                            id="mat-celda-cod-${idEsc}"
+                            list="datalistCatalogoMateriales"
+                            placeholder="Código material..."
+                            oninput="autocompletarDescripcionDesdeCatalogo(this.value, 'mat-celda-desc-${idEsc}')"
+                        >
+                        <input
+                            type="text"
+                            id="mat-celda-desc-${idEsc}"
+                            placeholder="Descripción material..."
+                        >
+                        <div style="display:flex; gap:5px; align-items:center;">
+                            <input type="number" id="mat-celda-ud-${idEsc}" value="1" min="1" style="width:58px; margin-bottom:0;" title="Unidades">
+                            <button type="button" class="btn-success btn-xs" onclick="agregarMaterialAOrden('${idEsc}', 'celda', event)">Guardar</button>
+                            <button type="button" class="btn-secondary btn-xs" onclick="toggleFormMaterialCelda('${idEsc}', event)">Cerrar</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderSeccionMaterialesExtraModal(orden) {
+            const extras = Array.isArray(orden.materialesExtra) ? orden.materialesExtra : [];
+            const idEsc = escapeHtml(orden.id);
+
+            const filas = extras.map(m => `
+                <tr>
+                    <td class="mono-dato"><strong>${escapeHtml(m.codigo || '-')}</strong></td>
+                    <td>${escapeHtml(m.descripcion || '-')}</td>
+                    <td class="mono-dato">${escapeHtml(m.unidades || '1')}</td>
+                    <td class="mono-dato"><span class="text-small">${escapeHtml(m.fechaAgregado || '-')}</span></td>
+                    <td class="no-imprimir">
+                        <button type="button" class="btn-danger btn-xs" onclick="eliminarMaterialDeOrden('${idEsc}', '${escapeHtml(m.id)}', event)">Quitar</button>
+                    </td>
+                </tr>
+            `).join('');
+
+            return `
+                <div class="detalle-seccion">
+                    <h3>Materiales Adjuntos / Añadidos (${extras.length})</h3>
+                    <div class="mat-form-grid-modal no-imprimir">
+                        <input
+                            type="text"
+                            id="mat-modal-cod-${idEsc}"
+                            class="mono-dato"
+                            list="datalistCatalogoMateriales"
+                            placeholder="Código (elige o escribe)..."
+                            oninput="autocompletarDescripcionDesdeCatalogo(this.value, 'mat-modal-desc-${idEsc}')"
+                        >
+                        <input
+                            type="text"
+                            id="mat-modal-desc-${idEsc}"
+                            placeholder="Descripción del material..."
+                        >
+                        <input
+                            type="number"
+                            id="mat-modal-ud-${idEsc}"
+                            value="1"
+                            min="1"
+                            title="Unidades"
+                        >
+                        <button type="button" class="btn-success btn-sm" onclick="agregarMaterialAOrden('${idEsc}', 'modal', event)">+ Adjuntar Material</button>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Código</th>
+                                <th>Descripción</th>
+                                <th>Ud.</th>
+                                <th>Fecha</th>
+                                <th class="no-imprimir">Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${filas || '<tr><td colspan="5" class="text-small">No hay materiales adicionales adjuntos a este registro.</td></tr>'}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        /* =========================================================
+           NORMALIZACIÓN, PUNTOS Y PARSERS ORIGINALES
+           ========================================================= */
 
         function normalizarFechaIso(valor) {
             if (!valor) return '';
@@ -841,6 +1328,10 @@
                     }
                     if (reg.puntos === undefined || reg.puntos === null || reg.puntos === '') {
                         reg.puntos = 0;
+                        modificado = true;
+                    }
+                    if (!Array.isArray(reg.materialesExtra)) {
+                        reg.materialesExtra = [];
                         modificado = true;
                     }
                 });
@@ -1229,12 +1720,15 @@
 
         function exportarBD() {
             const db = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+            const catalogoMateriales = obtenerCatalogoMateriales();
             const payload = {
                 app: 'gestor_ordenes_visor',
-                version: 1,
+                version: 2,
                 exportadoEn: new Date().toISOString(),
                 totalRegistros: db.length,
-                registros: db
+                totalMaterialesCatalogo: catalogoMateriales.length,
+                registros: db,
+                catalogoMateriales
             };
             const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
@@ -1262,6 +1756,14 @@
                     if (!entrantes) {
                         alert('El archivo JSON no tiene un formato de base de datos válido.');
                         return;
+                    }
+
+                    if (Array.isArray(contenido.catalogoMateriales)) {
+                        contenido.catalogoMateriales.forEach(m => {
+                            if (m && (m.codigo || m.descripcion)) {
+                                registrarMaterialEnCatalogo(m.codigo, m.descripcion, m.origen || 'Importación JSON');
+                            }
+                        });
                     }
 
                     const actual = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
@@ -1299,6 +1801,10 @@
                         if (reg.puntos === undefined || reg.puntos === null || reg.puntos === '') {
                             reg.puntos = 0;
                         }
+                        if (!Array.isArray(reg.materialesExtra)) {
+                            reg.materialesExtra = [];
+                        }
+                        capturarMaterialesDeOrdenEnCatalogo(reg);
                         idsExistentes.add(reg.id);
                         if (numOrd) ordenesExistentes.add(numOrd);
                         combinados.push(reg);
@@ -1307,6 +1813,7 @@
 
                     localStorage.setItem(STORAGE_KEY, JSON.stringify(combinados));
                     normalizarRegistrosExistentes();
+                    sincronizarCatalogoDesdeOrdenesExistentes();
                     listarOrdenes();
                     refrescarTotalesPuntos();
                     alert(`Importación completada: ${agregados} registro(s) nuevo(s) añadido(s), ${omitidos} duplicado(s) o no válido(s) omitido(s).`);
@@ -1551,6 +2058,7 @@
                 fechaCaptura,
                 fechaBoletin: fechaBoletinIso,
                 puntos: 0,
+                materialesExtra: [],
                 notaActuacion: '',
                 notaActualizada: '',
                 cliente,
@@ -1846,6 +2354,7 @@
                 fechaCaptura,
                 fechaBoletin: fechaBoletinIso,
                 puntos: 0,
+                materialesExtra: [],
                 notaActuacion: '',
                 notaActualizada: '',
                 cliente,
@@ -2072,6 +2581,7 @@
                 fechaBoletin: fechaBoletinIso,
                 fechaHoraOriginal: fechaTexto,
                 puntos: 0,
+                materialesExtra: [],
                 notaActuacion: '',
                 notaActualizada: '',
                 cliente,
@@ -2290,6 +2800,7 @@
                 fechaCaptura,
                 fechaBoletin: fechaBoletinIso,
                 puntos: 0,
+                materialesExtra: [],
                 notaActuacion: '',
                 notaActualizada: '',
                 cliente,
@@ -2332,10 +2843,14 @@
             orden.fecha = fechaCaptura;
             orden.fechaCaptura = fechaCaptura;
             orden.puntos = 0;
+            orden.materialesExtra = [];
             orden.horaCaptura = new Date().toLocaleTimeString('es-ES', {
                 hour: '2-digit',
                 minute: '2-digit'
             });
+
+            // Registrar automáticamente los materiales/equipos detectados en el catálogo maestro
+            capturarMaterialesDeOrdenEnCatalogo(orden);
 
             db.unshift(orden);
             localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
@@ -2449,6 +2964,7 @@
                 const fechaMostrar = obtenerFechaCapturaRegistro(orden) || '-';
                 const horaMostrar = orden.horaCaptura ? ` · ${orden.horaCaptura}` : '';
                 const puntosHtml = renderBloquePuntosCelda(orden);
+                const matExtraCeldaHtml = renderMaterialesExtraCelda(orden);
 
                 let celdasHtml = '';
 
@@ -2489,7 +3005,7 @@
                             <span class="text-small"><strong>DNI/CIF:</strong> ${escapeHtml(s.dniCif || '-')}</span><br>
                             <span class="text-small"><strong>Domicilio:</strong> ${escapeHtml(s.domicilioPostal || '-')}</span>
                         </div></td>
-                        <td><div class="celda-compacta">${diagHtml}</div></td>
+                        <td><div class="celda-compacta">${diagHtml}${matExtraCeldaHtml}</div></td>
                         <td class="col-claves">${clavesSamHtml}</td>
                         <td><div class="celda-compacta">${estadoSamHtml}</div></td>
                     `;
@@ -2538,7 +3054,7 @@
                             <span class="text-small"><strong>Dir. Orig:</strong> ${escapeHtml(a.dirOrigenCliente || '-')}</span><br>
                             <span class="text-small"><strong>Dir. Dest:</strong> ${escapeHtml(a.dirDestinoCliente || '-')}</span>
                         </div></td>
-                        <td><div class="celda-compacta">${equiposAtlasHtml}</div></td>
+                        <td><div class="celda-compacta">${equiposAtlasHtml}${matExtraCeldaHtml}</div></td>
                         <td class="col-claves">${clavesAtlasHtml}</td>
                         <td><div class="celda-compacta">${estadoNotasHtml}</div></td>
                     `;
@@ -2596,7 +3112,7 @@
                             <span class="text-small"><strong>Dir:</strong> ${escapeHtml(t.domicilio || '-')} (${escapeHtml(t.poblacion || '-')})</span><br>
                             <span class="text-small" style="color:#89b4fa;"><strong>CO Desc:</strong> ${escapeHtml(t.descripcionCO || '-')}</span>
                         </div></td>
-                        <td><div class="celda-compacta">${itemsHtml}${rfsHtml}</div></td>
+                        <td><div class="celda-compacta">${itemsHtml}${rfsHtml}${matExtraCeldaHtml}</div></td>
                         <td class="col-claves">${clavesTelcoHtml}</td>
                         <td><div class="celda-compacta">${contactoHtml}</div></td>
                     `;
@@ -2644,7 +3160,7 @@
                             <span class="text-small"><strong>Dir:</strong> ${escapeHtml(orden.cliente.direccion || '-')}</span><br>
                             <span class="text-small" style="color:#89b4fa;"><strong>Obs:</strong> ${escapeHtml(orden.cliente.observaciones || '-')}</span>
                         </div></td>
-                        <td><div class="celda-compacta">${equiposHtml}</div></td>
+                        <td><div class="celda-compacta">${equiposHtml}${matExtraCeldaHtml}</div></td>
                         <td class="col-claves">${clavesHtml}</td>
                         <td><div class="celda-compacta">${interesHtml}</div></td>
                     `;
@@ -2663,6 +3179,7 @@
             ordenActualModalId = orden.id;
             configurarBotonesModal(orden.id);
             const bloqueNotas = renderBloqueNotasModal(orden);
+            const bloqueMaterialesExtra = renderSeccionMaterialesExtraModal(orden);
             const bloqueRaw = renderBloqueTextoOriginal(orden);
 
             if (orden.tipo === 'sam_averia') {
@@ -2672,6 +3189,7 @@
 
                 document.getElementById('modalContenido').innerHTML = `
                     ${bloqueNotas}
+                    ${bloqueMaterialesExtra}
                     <div class="modal-grid">
                         <div class="detalle-seccion">
                             <h3>Identificación y Cliente</h3>
@@ -2735,6 +3253,7 @@
 
                 document.getElementById('modalContenido').innerHTML = `
                     ${bloqueNotas}
+                    ${bloqueMaterialesExtra}
                     <div class="modal-grid">
                         <div class="detalle-seccion">
                             <h3>Datos Generales, Orden y Circuito</h3>
@@ -2866,6 +3385,7 @@
 
                 document.getElementById('modalContenido').innerHTML = `
                     ${bloqueNotas}
+                    ${bloqueMaterialesExtra}
                     <div class="modal-grid">
                         <div class="detalle-seccion">
                             <h3>Cabecera y Identificadores</h3>
@@ -2990,6 +3510,7 @@
 
                 document.getElementById('modalContenido').innerHTML = `
                     ${bloqueNotas}
+                    ${bloqueMaterialesExtra}
                     <div class="modal-grid">
                         <div class="detalle-seccion">
                             <h3>Datos de Cliente</h3>
@@ -3149,6 +3670,7 @@
                     ...(a.datosNotas || []),
                     ...(a.informeActuacion || []),
                     ...(o.equipos || []).map(e => `${e.codigo} ${e.descripcion} ${e.material}`),
+                    ...(o.materialesExtra || []).map(m => `${m.codigo} ${m.descripcion}`),
                     ...(o.claves || []).map(k => `${k.clave} ${k.valor}`),
                     ...(o.datosInteres || []).map(d => `${d.campo} ${d.valor}`),
                     ...(t.items || []).map(it => `${it.nombreActivo} ${it.tipoAccion} ${it.categoria}`),
