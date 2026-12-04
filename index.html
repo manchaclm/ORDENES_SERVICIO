@@ -43,6 +43,7 @@
             padding: 18px;
             line-height: 1.45;
             min-height: 100vh;
+            overflow-x: hidden;
         }
 
         .app-cabecera {
@@ -73,6 +74,7 @@
             padding: 16px 18px;
             margin-bottom: 16px;
             box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+            max-width: 100%;
         }
 
         .panel h2 {
@@ -87,6 +89,7 @@
 
         textarea {
             width: 100%;
+            max-width: 100%;
             min-height: 112px;
             background-color: var(--bg-input);
             color: #eef6fc;
@@ -100,6 +103,8 @@
         }
 
         input, select {
+            max-width: 100%;
+            min-width: 0;
             background-color: var(--bg-input);
             color: #eef6fc;
             border: 1px solid var(--borde-fuerte);
@@ -129,6 +134,14 @@
             gap: 8px;
             flex-wrap: wrap;
             align-items: center;
+            max-width: 100%;
+            min-width: 0;
+        }
+
+        #searchCatalogoMat {
+            flex: 1 1 220px;
+            min-width: 0;
+            max-width: 100%;
         }
 
         .separador-vertical {
@@ -167,7 +180,10 @@
             align-items: center;
             justify-content: center;
             gap: 6px;
-            white-space: nowrap;
+            max-width: 100%;
+            min-width: 0;
+            white-space: normal;
+            text-align: center;
             transition: transform 0.1s ease, filter 0.15s ease, background-color 0.15s ease;
         }
 
@@ -649,20 +665,23 @@
             }
             .grupo-botones {
                 display: grid;
-                grid-template-columns: repeat(2, minmax(0, 1fr));
+                grid-template-columns: minmax(0, 1fr);
                 gap: 8px;
                 width: 100%;
             }
-            .grupo-botones > button:only-child {
-                grid-column: 1 / -1;
+            .grupo-botones > * {
+                width: 100%;
+                min-width: 0;
+                max-width: 100%;
             }
             .grupo-botones button {
                 width: 100%;
                 padding: 9px 10px;
+                white-space: normal;
             }
             .mat-form-grid-modal,
             .catalogo-form-grid {
-                grid-template-columns: 1fr;
+                grid-template-columns: minmax(0, 1fr);
             }
         }
 
@@ -771,7 +790,7 @@
         <div class="acciones-barra">
             <div class="grupo-botones">
                 <button type="button" class="btn-secondary btn-sm" id="btnToggleCatalogo" onclick="toggleTablaCatalogo()">Ver Catálogo de Materiales (0)</button>
-                <input type="text" id="searchCatalogoMat" placeholder="Filtrar por código equipo, material o descripción..." oninput="renderizarCatalogoMateriales()" style="min-width: 260px;">
+                <input type="text" id="searchCatalogoMat" placeholder="Filtrar por código equipo, material o descripción..." oninput="renderizarCatalogoMateriales()">
             </div>
             <span class="text-small" id="resumenCatalogoInfo">Solo se vuelcan registros con código de material (capturados o añadidos).</span>
         </div>
