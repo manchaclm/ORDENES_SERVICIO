@@ -430,7 +430,8 @@
             display: block;
         }
 
-        .mat-extra-form-inline input {
+        .mat-extra-form-inline input,
+        .mat-extra-form-inline select {
             width: 100%;
             padding: 4px 6px;
             font-size: 0.76rem;
@@ -439,7 +440,7 @@
 
         .mat-form-grid-modal {
             display: grid;
-            grid-template-columns: minmax(130px, 1fr) minmax(220px, 2fr) 85px auto;
+            grid-template-columns: minmax(120px, 1fr) minmax(190px, 2fr) minmax(120px, 1fr) 75px auto;
             gap: 8px;
             align-items: center;
             margin-bottom: 10px;
@@ -944,7 +945,7 @@
             const idx = catalogo.findIndex(m => String(m.codigo || '').trim().toUpperCase() === codNorm);
 
             if (idx !== -1) {
-                if (codEq && !catalogo[idx].codigoEquipo) {
+                if (codEq) {
                     catalogo[idx].codigoEquipo = codEq;
                 }
                 if (desc && (!catalogo[idx].descripcion || desc.length > catalogo[idx].descripcion.length)) {
@@ -1020,24 +1021,16 @@
             }).join('');
         }
 
-        function autocompletarDescripcionDesdeCatalogo(codigoInput, targetDescInputId, targetEqInputId = null) {
+        function autocompletarDescripcionDesdeCatalogo(codigoInput, targetDescInputId) {
             const cod = String(codigoInput || '').trim().toUpperCase();
             if (!cod) return;
             const catalogo = obtenerCatalogoMateriales();
             const encontrado = catalogo.find(m => String(m.codigo || '').trim().toUpperCase() === cod);
-            if (!encontrado) return;
+            if (!encontrado || !encontrado.descripcion) return;
 
-            if (encontrado.descripcion) {
-                const descEl = document.getElementById(targetDescInputId);
-                if (descEl && !descEl.value.trim()) {
-                    descEl.value = encontrado.descripcion;
-                }
-            }
-            if (targetEqInputId && encontrado.codigoEquipo) {
-                const eqEl = document.getElementById(targetEqInputId);
-                if (eqEl && !eqEl.value.trim()) {
-                    eqEl.value = encontrado.codigoEquipo;
-                }
+            const descEl = document.getElementById(targetDescInputId);
+            if (descEl && !descEl.value.trim()) {
+                descEl.value = encontrado.descripcion;
             }
         }
 
@@ -1121,6 +1114,7 @@
 
         /* =========================================================
            MATERIALES ADJUNTOS EN ÓRDENES Y AVERÍAS
+           (CON MOVIMIENTO: ALTA / BAJA / MANTIENE)
            ========================================================= */
 
         function toggleFormMaterialCelda(id, event = null) {
@@ -1137,10 +1131,12 @@
             const prefix = origen === 'celda' ? `mat-celda` : `mat-modal`;
             const codEl = document.getElementById(`${prefix}-cod-${id}`);
             const descEl = document.getElementById(`${prefix}-desc-${id}`);
+            const movEl = document.getElementById(`${prefix}-mov-${id}`);
             const udEl = document.getElementById(`${prefix}-ud-${id}`);
 
             const codigo = (codEl?.value || '').trim();
             const descripcion = (descEl?.value || '').trim();
+            const movimiento = (movEl?.value || 'Alta').trim() || 'Alta';
             const unidades = (udEl?.value || '1').trim() || '1';
 
             if (!codigo && !descripcion) {
@@ -1170,6 +1166,7 @@
                 codigoEquipo: codigoEquipoCatalogo,
                 codigo,
                 descripcion,
+                movimiento,
                 unidades,
                 fechaAgregado: obtenerFechaCapturaIso()
             };
@@ -1183,6 +1180,7 @@
 
             if (codEl) codEl.value = '';
             if (descEl) descEl.value = '';
+            if (movEl) movEl.value = 'Alta';
             if (udEl) udEl.value = '1';
 
             filtrarOrdenes();
@@ -1210,11 +1208,14 @@
             const extras = Array.isArray(orden.materialesExtra) ? orden.materialesExtra : [];
             const idEsc = escapeHtml(orden.id);
 
-            const listaHtml = extras.map(m => `
-                <div style="margin-bottom:4px;">
-                    <span class="mat-extra-tag">+ ${escapeHtml(m.codigo || 'S/C')}${m.descripcion ? ` · ${escapeHtml(m.descripcion)}` : ''} (x${escapeHtml(m.unidades || '1')})</span>
-                </div>
-            `).join('');
+            const listaHtml = extras.map(m => {
+                const mov = m.movimiento || 'Alta';
+                return `
+                    <div style="margin-bottom:4px;">
+                        <span class="mat-extra-tag">[${escapeHtml(mov)}] + ${escapeHtml(m.codigo || 'S/C')}${m.descripcion ? ` · ${escapeHtml(m.descripcion)}` : ''} (x${escapeHtml(m.unidades || '1')})</span>
+                    </div>
+                `;
+            }).join('');
 
             return `
                 <div class="mat-extra-box-celda" onclick="event.stopPropagation()">
@@ -1233,6 +1234,11 @@
                             id="mat-celda-desc-${idEsc}"
                             placeholder="Descripción material..."
                         >
+                        <select id="mat-celda-mov-${idEsc}" title="Estado / Movimiento">
+                            <option value="Alta">Alta</option>
+                            <option value="Baja">Baja</option>
+                            <option value="Mantiene">Mantiene</option>
+                        </select>
                         <div style="display:flex; gap:5px; align-items:center;">
                             <input type="number" id="mat-celda-ud-${idEsc}" value="1" min="1" style="width:58px; margin-bottom:0;" title="Unidades">
                             <button type="button" class="btn-success btn-xs" onclick="agregarMaterialAOrden('${idEsc}', 'celda', event)">Guardar</button>
@@ -1251,6 +1257,7 @@
                 <tr>
                     <td class="mono-dato"><strong>${escapeHtml(m.codigo || '-')}</strong></td>
                     <td>${escapeHtml(m.descripcion || '-')}</td>
+                    <td><strong>${escapeHtml(m.movimiento || 'Alta')}</strong></td>
                     <td class="mono-dato">${escapeHtml(m.unidades || '1')}</td>
                     <td class="mono-dato"><span class="text-small">${escapeHtml(m.fechaAgregado || '-')}</span></td>
                     <td class="no-imprimir">
@@ -1276,6 +1283,11 @@
                             id="mat-modal-desc-${idEsc}"
                             placeholder="Descripción del material..."
                         >
+                        <select id="mat-modal-mov-${idEsc}" title="Alta / Baja / Mantiene">
+                            <option value="Alta">Alta</option>
+                            <option value="Baja">Baja</option>
+                            <option value="Mantiene">Mantiene</option>
+                        </select>
                         <input
                             type="number"
                             id="mat-modal-ud-${idEsc}"
@@ -1290,13 +1302,14 @@
                             <tr>
                                 <th>Código</th>
                                 <th>Descripción</th>
+                                <th>Movimiento</th>
                                 <th>Ud.</th>
                                 <th>Fecha</th>
                                 <th class="no-imprimir">Acción</th>
                             </tr>
                         </thead>
                         <tbody>
-                            ${filas || '<tr><td colspan="5" class="text-small">No hay materiales adicionales adjuntos a este registro.</td></tr>'}
+                            ${filas || '<tr><td colspan="6" class="text-small">No hay materiales adicionales adjuntos a este registro.</td></tr>'}
                         </tbody>
                     </table>
                 </div>
@@ -1366,6 +1379,13 @@
                     if (!Array.isArray(reg.materialesExtra)) {
                         reg.materialesExtra = [];
                         modificado = true;
+                    } else {
+                        reg.materialesExtra.forEach(m => {
+                            if (m && !m.movimiento) {
+                                m.movimiento = 'Alta';
+                                modificado = true;
+                            }
+                        });
                     }
                 });
                 if (modificado) {
@@ -3704,7 +3724,7 @@
                     ...(a.datosNotas || []),
                     ...(a.informeActuacion || []),
                     ...(o.equipos || []).map(e => `${e.codigo} ${e.descripcion} ${e.material}`),
-                    ...(o.materialesExtra || []).map(m => `${m.codigo} ${m.descripcion}`),
+                    ...(o.materialesExtra || []).map(m => `${m.codigo} ${m.descripcion} ${m.movimiento || ''}`),
                     ...(o.claves || []).map(k => `${k.clave} ${k.valor}`),
                     ...(o.datosInteres || []).map(d => `${d.campo} ${d.valor}`),
                     ...(t.items || []).map(it => `${it.nombreActivo} ${it.tipoAccion} ${it.categoria}`),
